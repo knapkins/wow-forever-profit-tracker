@@ -39,7 +39,7 @@ OTHER_STATS = {
     124: ("SPELL_RESISTANCE_ALL_SCHOOLS", 1), 127: ("AP_VS_DEMON", 1), 128: ("AP_VS_UNDEAD", 1),
     131: ("AP_VS_BEAST", 1), 132: ("AP_VS_MECHANICAL", 1),
 }
-TABLES = ["ItemSparse", "Item", "ItemEffect", "ItemXItemEffect", "Spell", "SpellEffect", "SpellMisc", "SpellDuration",
+TABLES = ["ItemSparse", "Item", "ItemEffect", "ItemXItemEffect", "Spell", "SpellName", "SpellEffect", "SpellMisc", "SpellDuration",
           "SpellRadius", "SpellAuraOptions", "SpellItemEnchantment", "RandPropPoints", "ItemArmorTotal",
           "ItemArmorQuality", "ItemArmorShield", "ArmorLocation", "ItemDamageOneHand", "ItemDamageOneHandCaster",
           "ItemDamageTwoHand", "ItemDamageTwoHandCaster", "ItemDamageRanged", "ItemDamageThrown", "ItemDamageWand",
@@ -67,6 +67,7 @@ class Spells:
 
     def __init__(self, t):
         self.text = {r["ID"]: r["Description_lang"] for r in t["Spell"]}
+        self.name = {r["ID"]: r["Name_lang"] for r in t["SpellName"]}
         self.effects = collections.defaultdict(dict)
         for r in t["SpellEffect"]:
             self.effects[r["SpellID"]][int(r["EffectIndex"]) + 1] = r
@@ -94,6 +95,8 @@ class Spells:
         v = None
         if code == "o" and int(e["EffectAuraPeriod"]):
             v = base * (self.duration.get(spell, 0) * 1000 // int(e["EffectAuraPeriod"]))
+        elif code == "o" and e["EffectAura"] in ("84", "85"):  # food and drink: an amount per 5 seconds
+            v = base * self.duration.get(spell, 0) / 5
         elif code == "t":
             v = int(e["EffectAuraPeriod"]) / 1000
         elif code == "a":
@@ -127,6 +130,8 @@ class Spells:
         last = [1]
 
         def nested(m):
+            if self.text.get(m[1]) and not self.pick(self.text[m[1]]).strip():
+                return ""  # all of it hangs on a condition that isn't met
             return (self.describe(m[1], depth + 1) if depth < 3 else None) or "$!"
 
         def enchant(m):
@@ -161,6 +166,8 @@ class Spells:
                 return num(high)
             return f"{rnd(low)} to {rnd(high)}" if rnd(low) != rnd(high) else str(rnd(low))
 
+        s = re.sub(r"\$@spellicon\d+ ?", "", s)
+        s = re.sub(r"\$@spellname(\d+)", lambda m: self.name.get(m[1], "$!"), s)
         s = re.sub(r"\$@spelldesc(\d+)", nested, s)
         s = re.sub(r"\$ec(im|\d)", enchant, s)
         wait = int(self.aura.get(spell, {}).get("ProcCategoryRecovery", 0)) / 1000

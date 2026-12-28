@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=7';
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=11';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -19,7 +19,7 @@ const COLUMNS = [
 ];
 const PROFESSION_ICONS = {
   '': 'inv_misc_note_01', Alchemy: 'trade_alchemy', Blacksmithing: 'trade_blacksmithing',
-  Enchanting: 'trade_engraving', Engineering: 'trade_engineering',
+  Cooking: 'inv_misc_food_15', Enchanting: 'trade_engraving', Engineering: 'trade_engineering',
   Leatherworking: 'inv_misc_armorkit_17', Tailoring: 'trade_tailoring',
 };
 
@@ -174,7 +174,7 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=9'), getJson(API)]);
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=11'), getJson(API)]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;
@@ -182,7 +182,7 @@ async function load() {
     rebuild({ keepPage: !first });
     renderScan();
     if (!tooltips) {
-      tooltips = await getJson('data/tooltips.json').catch(() => undefined); // not needed for the list, so it comes last
+      tooltips = await getJson('data/tooltips.json?v=11').catch(() => undefined); // not needed for the list, so it comes last
       delete tip.dataset.key;
       if (openKey) renderRows();
     }

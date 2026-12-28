@@ -1,6 +1,6 @@
 # WoW Forever Crafting Profits
 
-Live crafting profit for World of Warcraft Forever, **PvP Alliance US**, covering Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring.
+Live crafting profit for World of Warcraft Forever, **PvP Alliance US**, covering Alchemy, Blacksmithing, Cooking, Enchanting, Engineering, Leatherworking and Tailoring.
 
 It is a static page with no build step. Each visitor's browser reads current prices straight from the [AHledger](https://ahledger.com/) API, which is also where [ForeverEcon](https://foreverecon.com/) gets its prices.
 

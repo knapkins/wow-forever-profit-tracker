@@ -63,9 +63,9 @@ test('multi-item crafts use the average yield', () => {
 });
 
 test('other professions and valueless items are dropped', () => {
-  const cooking = entry({ recipe: { spellId: 1, name: 'x', profession: 'Cooking' } });
+  const firstAid = entry({ recipe: { spellId: 1, name: 'x', profession: 'First Aid' } });
   const nothing = entry({ resultPrice: null, result: { ...entry().result, id: 2 } });
-  assert.equal(buildRows([cooking, nothing, entry()], data, 0.05).length, 1);
+  assert.equal(buildRows([firstAid, nothing, entry()], data, 0.05).length, 1);
 });
 
 test('hotfixed items: unknown vendor price, name from the recipe', () => {

@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRow, buildRows, filterRows, sortRows, splitMoney } from '../calc.js';
+import { buildRow, buildRows, clock, filterRows, sortRows, splitMoney } from '../calc.js';
 
 const data = {
   items: { 1: [500, 1], 2: [0, 0], 3: [null, 77] },
   vendor: { 90: 100 },
   cooldownHours: { 7: 48 },
   skill: { 5: 280 },
+  seconds: { 5: 12 },
 };
 const entry = (over = {}) => ({
   recipe: { spellId: 5, name: 'Thing', profession: 'Alchemy' },
@@ -30,6 +31,11 @@ test('skill and units listed carry over, and stay unknown when missing', () => {
   assert.deepEqual([r.skill, r.listed], [280, 40]);
   const none = buildRow(entry({ recipe: { spellId: 6, name: 'Thing', profession: 'Alchemy', skillRequired: 9 }, resultListed: undefined }), data, 0.05);
   assert.deepEqual([none.skill, none.listed], [null, null]);
+});
+
+test('craft time reads as minutes and seconds', () => {
+  assert.equal(buildRow(entry(), data, 0.05).seconds, 12);
+  assert.deepEqual([2, 5.125, 12, 12.5, 45, 60, 90].map(clock), ['0:02', '0:05', '0:12', '0:12.5', '0:45', '1:00', '1:30']);
 });
 
 test('the vendor wins when it pays more than the auction house', () => {

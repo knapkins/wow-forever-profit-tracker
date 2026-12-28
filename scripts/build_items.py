@@ -2,7 +2,7 @@
 """Rebuild data/items.json from the WoW Forever client tables on wago.tools.
 
 Only static game data goes in here (vendor prices, icons, craft cooldowns,
-skill requirements).
+craft times, skill requirements).
 Auction prices are never stored: the page reads them live from AHledger.
 
 Run after a game patch:  python3 scripts/build_items.py
@@ -97,15 +97,15 @@ def table(name, build):
     return list(csv.DictReader(io.StringIO(get(f"/db2/{name}/csv?version={build}&useHotfixes=1"))))
 
 
-def skills(build, sparse):
+def skills(build, sparse, effects):
     """{recipe spell id: profession skill needed to learn it}, best evidence first.
 
     AHledger has a skillRequired too, but it is only an estimate (40 below the
     skill where the recipe turns yellow) and is usually 15 to 35 too low.
     """
     with ThreadPoolExecutor(6) as pool:
-        lines, effects, item_effects, links = pool.map(
-            lambda n: table(n, build), ["SkillLineAbility", "SpellEffect", "ItemEffect", "ItemXItemEffect"])
+        lines, item_effects, links = pool.map(
+            lambda n: table(n, build), ["SkillLineAbility", "ItemEffect", "ItemXItemEffect"])
         captures, classic = pool.map(lambda n: json.loads(fetch(LEARN + n)), ["trainer_captures.json", "era_learn_inputs.json"])
 
     # recipe item -> the item's spell, or the spell that one teaches (effect 36)
@@ -148,9 +148,10 @@ def skills(build, sparse):
 
 def main():
     build = json.loads(get("/api/builds/wowf/latest"))["version"]
-    names = ["ItemSparse", "Item", "ItemModifiedAppearance", "ItemAppearance", "SpellCooldowns"]
-    with ThreadPoolExecutor(5) as pool:
-        sparse, item, looks, appearances, cooldowns = pool.map(lambda n: table(n, build), names)
+    names = ["ItemSparse", "Item", "ItemModifiedAppearance", "ItemAppearance", "SpellCooldowns",
+             "SpellEffect", "SpellMisc", "SpellCastTimes"]
+    with ThreadPoolExecutor(6) as pool:
+        sparse, item, looks, appearances, cooldowns, effects, misc, casts = pool.map(lambda n: table(n, build), names)
 
     # Most gear has no icon of its own and takes the one from its appearance.
     look_icon = {a["ID"]: a["DefaultIconFileDataID"] for a in appearances}
@@ -179,13 +180,19 @@ def main():
         if ms >= HOUR_MS:
             cds[c["SpellID"]] = round(ms / HOUR_MS)
 
-    skill = skills(build, sparse)
+    # Seconds to craft, for every spell that makes an item.
+    makes = {e["SpellID"] for e in effects if e["Effect"] in ("24", "157")}
+    cast = {c["ID"]: int(c["Base"]) / 1000 for c in casts}
+    seconds = {m["SpellID"]: cast[m["CastingTimeIndex"]] for m in misc
+               if m["SpellID"] in makes and cast.get(m["CastingTimeIndex"])}
+
+    skill = skills(build, sparse, effects)
 
     OUT.write_text(json.dumps(
-        {"build": build, "items": items, "vendor": vendor, "cooldownHours": cds, "skill": skill},
+        {"build": build, "items": items, "vendor": vendor, "cooldownHours": cds, "seconds": seconds, "skill": skill},
         separators=(",", ":")))
     print(f"build {build}: {len(items)} items, {len(vendor)} vendor reagents, "
-          f"{len(cds)} cooldowns, {len(skill)} skill levels, {OUT.stat().st_size // 1024} KB")
+          f"{len(cds)} cooldowns, {len(seconds)} craft times, {len(skill)} skill levels, {OUT.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

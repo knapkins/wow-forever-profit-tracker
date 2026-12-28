@@ -29,7 +29,7 @@ Run the tests with `node --test`.
 
 ## After a game patch
 
-Vendor prices, icons, cooldowns, skill requirements and item tooltips come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
+Vendor prices, icons, cooldowns, craft times, skill requirements and item tooltips come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
 
 ```bash
 python3 scripts/build_items.py

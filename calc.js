@@ -40,6 +40,7 @@ export function buildRow(entry, data, cut) {
     quality: result.quality,
     profession: recipe.profession,
     skill: data.skill?.[recipe.spellId] ?? null, // AHledger's own skillRequired is only an estimate
+    seconds: data.seconds?.[recipe.spellId] ?? null,
     url: result.url,
     icon,
     vendorUnknown: vendorRaw === null,
@@ -85,6 +86,12 @@ export function sortRows(rows, key, dir) {
     const c = typeof x === 'string' ? x.localeCompare(y) : x - y;
     return c * sign || a.name.localeCompare(b.name);
   });
+}
+
+/** Craft time as 0:12 or 1:00. Half seconds are kept (0:12.5), anything finer is rounded. */
+export function clock(seconds) {
+  const s = Math.round(seconds * 2) / 2;
+  return `${Math.floor(s / 60)}:${s % 60 < 10 ? '0' : ''}${s % 60}`;
 }
 
 export function splitMoney(copper) {

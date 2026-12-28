@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=18';
+import { PROFESSIONS, buildRows, clock, filterRows, sortRows, splitMoney } from './calc.js?v=19';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -104,10 +104,11 @@ function renderProfessions() {
 const vendorCash = (r) => r.vendorUnknown ? '<span class="none" title="Not known yet. Open the item to look it up.">?</span>' : cash(r.vendor);
 function rowHtml(r) {
   const open = r.key === openKey;
-  const sub = [r.skill ? `${r.profession}\u00a0${r.skill}` : r.profession, r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
+  const craft = `${r.profession}${r.skill ? ` ${r.skill}` : ''}${r.seconds ? ` | ${clock(r.seconds)}` : ''}`;
+  const sub = [r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
   const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
   return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}" data-key="${esc(r.key)}">
-    <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small>${esc(sub)}</small></span></button></td>
+    <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small><span class="craft">${esc(craft)}</span>${esc(sub && ` · ${sub}`)}</small></span></button></td>
     <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
     <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
     <td>${num(r.sold)}</td><td>${num(r.listed)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
@@ -180,7 +181,7 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=17'), getJson(API)]);
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=19'), getJson(API)]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;

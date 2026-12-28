@@ -182,7 +182,7 @@ async function load() {
     rebuild({ keepPage: !first });
     renderScan();
     if (!tooltips) {
-      tooltips = await getJson('data/tooltips.json?v=11').catch(() => undefined); // not needed for the list, so it comes last
+      tooltips = await getJson('data/tooltips.json?v=13').catch(() => undefined); // not needed for the list, so it comes last
       delete tip.dataset.key;
       if (openKey) renderRows();
     }
@@ -228,7 +228,7 @@ $('professions').addEventListener('click', (e) => {
 });
 $('filters').addEventListener('submit', (e) => e.preventDefault());
 $('filters').addEventListener('input', (e) => (e.target.id === 'cut' ? rebuild() : update()));
-$('filters').addEventListener('reset', () => setTimeout(() => { profession = ''; renderProfessions(); rebuild(); }));
+$('filters').addEventListener('reset', () => setTimeout(rebuild)); // the chosen profession stays
 $('rows').addEventListener('click', (e) => {
   const tr = e.target.closest('tr.row');
   if (!tr) return;

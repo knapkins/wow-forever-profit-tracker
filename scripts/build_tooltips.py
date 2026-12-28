@@ -16,6 +16,7 @@ from build_items import get, table
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "tooltips.json"
 LEVEL = 60  # effects that scale with level are shown for a max-level character
+TRUE_HERE = {"pc142418"}  # game-wide switches that are on in Forever: well-fed foods give 5% more kill experience
 
 SLOTS = {1: "Head", 2: "Neck", 3: "Shoulder", 4: "Shirt", 5: "Chest", 6: "Waist", 7: "Legs", 8: "Feet",
          9: "Wrist", 10: "Hands", 11: "Finger", 12: "Trinket", 13: "One-Hand", 14: "Off Hand", 15: "Ranged",
@@ -67,6 +68,8 @@ class Spells:
 
     def __init__(self, t):
         self.text = {r["ID"]: r["Description_lang"] for r in t["Spell"]}
+        # Goldthorn Tea asks for its buff's second effect, but the buff only has one
+        self.text = {k: v.replace("$1249907s2", "$1249907s1") for k, v in self.text.items()}
         self.name = {r["ID"]: r["Name_lang"] for r in t["SpellName"]}
         self.effects = collections.defaultdict(dict)
         for r in t["SpellEffect"]:
@@ -116,7 +119,7 @@ class Spells:
                     depth += (s[k] == "[") - (s[k] == "]")
                     k += 1
                 m = re.fullmatch(r"\$PL([<>])(\d+)", cond)
-                if not done and (not cond or (m and (LEVEL < int(m[2]) if m[1] == "<" else LEVEL > int(m[2])))):
+                if not done and (not cond or cond in TRUE_HERE or (m and (LEVEL < int(m[2]) if m[1] == "<" else LEVEL > int(m[2])))):
                     chosen, done = s[j + 1:k - 1], True
                 i = k
                 if not cond or s[i:i + 1] not in ("?", "["):

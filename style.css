@@ -103,11 +103,11 @@ select option { background: #14110d; }
 .btn {
   font: 14px/1 var(--ui); color: var(--gold); text-shadow: var(--shadow); cursor: pointer;
   min-height: 30px; padding: 0 12px 1px; background: none; border: 8px solid transparent; border-width: 5px 8px;
-  border-image: url(img/btn.svg) 10 fill / 10px;
+  border-image: url(img/btn.webp) 40 fill / 10px;
 }
-.btn:hover:not(:disabled) { border-image-source: url(img/btn-hover.svg); color: #fff; }
+.btn:hover:not(:disabled) { border-image-source: url(img/btn-hover.webp); color: #fff; }
 .btn:active:not(:disabled) { padding: 1px 11px 0 13px; filter: brightness(.8); }
-.btn:disabled { color: #8b867e; border-image-source: url(img/btn-off.svg); cursor: default; }
+.btn:disabled { color: #8b867e; border-image-source: url(img/btn-off.webp); cursor: default; }
 
 .cats { display: grid; gap: 1px; }
 .cats button {
@@ -154,9 +154,9 @@ tbody tr.row.open { background: linear-gradient(90deg, #4f3607, #3d2a05 60%, #2a
 .cash { display: inline-flex; gap: 4px; align-items: center; }
 .cash b { font-weight: 400; display: inline-flex; align-items: center; gap: 2px; }
 .coin { width: 16px; height: 16px; flex: none; display: inline-block; background: center / contain no-repeat; }
-.coin.g { background-image: url(img/coin-g.svg); }
-.coin.s { background-image: url(img/coin-s.svg); }
-.coin.c { background-image: url(img/coin-c.svg); }
+.coin.g { background-image: url(img/coin-g.webp); }
+.coin.s { background-image: url(img/coin-s.webp); }
+.coin.c { background-image: url(img/coin-c.webp); }
 .good { color: var(--good); } .bad { color: var(--bad); } .none { color: #857d70; }
 .via { display: block; font-size: 12px; line-height: 1.15; color: var(--dim); }
 .notice { padding: 60px 20px; text-align: center; font-size: 16px; line-height: 1.5; color: var(--gold); position: sticky; left: 0; }

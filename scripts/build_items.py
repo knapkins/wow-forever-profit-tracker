@@ -45,6 +45,16 @@ LOOKED_UP = {
     "1244648": 215,  # Superior Discolored Healing Potion
     "1249632": 215,  # Viridian Dye
     "11452": 225,    # Restorative Potion (may be where it turns yellow, so could be lower)
+    "439134": 175,   # Greater Mystic Wand
+    "1230656": 20,   # Reagent Bot
+    "1249634": 120,  # Sandpaper
+    "23486": 260,    # Dimensional Ripper - Everlook
+    "23489": 260,    # Ultrasafe Transporter: Gadgetzan
+    "13240": 205,    # Goblin Mortar (The Mortar: Reloaded)
+    "1263425": 20,   # Faction Banner
+    "19435": 285,    # Mooncloth Boots
+    "22815": 285,    # Gordok Ogre Suit (Leatherworking)
+    "22813": 285,    # Gordok Ogre Suit (Tailoring)
 }
 
 # Trainers' requirements aren't in the client. These two files (MIT licence) hold

@@ -69,6 +69,7 @@ export function filterRows(rows, f) {
     (f.minMargin === null || (r.margin !== null && r.margin >= f.minMargin)) &&
     (f.minSold === null || (r.sold !== null && r.sold >= f.minSold)) &&
     (f.minListed === null || (r.listed !== null && r.listed >= f.minListed)) &&
+    (f.maxSkill === null || (r.skill !== null && r.skill <= f.maxSkill)) &&
     (!f.hideCooldowns || !r.cooldownHours) &&
     (f.showUnpriced || r.profit !== null));
 }

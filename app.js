@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=6';
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=7';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -25,7 +25,7 @@ const PROFESSION_ICONS = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'minListed', 'cut'];
+const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'minListed', 'maxSkill', 'cut'];
 const CHECKS = ['hideCooldowns', 'showUnpriced', 'showVendor'];
 
 let data, feed, tooltips, rows = [], shown = [];
@@ -60,6 +60,7 @@ function filters() {
     minMargin: value('minMargin'),
     minSold: value('minSold'),
     minListed: value('minListed'),
+    maxSkill: value('maxSkill'),
     hideCooldowns: $('hideCooldowns').checked,
     showUnpriced: $('showUnpriced').checked,
   };

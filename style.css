@@ -64,7 +64,7 @@ body {
 .body { display: grid; grid-template: minmax(0, 1fr) / 226px minmax(0, 1fr); gap: 6px; flex: 1; min-height: 0; padding: 0 4px; }
 
 .side, .list {
-  background: url(img/stone.webp) padding-box; border: 6px solid transparent;
+  background: url(img/grain.webp) padding-box; border: 6px solid transparent;
   border-image: url(img/panel.svg) 8 / 8px;
 }
 .side { padding: 12px 8px 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
@@ -215,7 +215,7 @@ a { color: var(--gold); }
 @media (max-width: 1240px) {
   td:first-child, th:first-child { position: sticky; left: 0; z-index: 1; }
   th:first-child { z-index: 4; }
-  tr.row td:first-child { background: #11100f; }
+  tr.row td:first-child { background: #121212; }
   tr.row:hover td:first-child, tr.row.open td:first-child { background: #44300a; }
   .detail td:first-child { position: static; }
 }

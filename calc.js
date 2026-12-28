@@ -24,21 +24,23 @@ export function parsePrices(text) {
   return items.size ? { asOf: asOf * 1000, items } : null;
 }
 
-/** The crafting feed with prices from the full list, which picks up new scans sooner. */
+/** The crafting feed with prices from whichever source has the newer scan. Usual prices always come from the list. */
 export function withPrices(feed, list) {
-  if (!list || list.asOf < Date.parse(feed.pricesAsOf)) return feed;
+  if (!list) return feed;
+  const newer = list.asOf >= Date.parse(feed.pricesAsOf);
   const recipes = feed.recipes.map((e) => {
     const r = list.items.get(e.result.id);
     return {
       ...e,
-      ...(r && { resultPrice: r.price, resultListed: r.listed, resultSalesPerDay: r.sold, resultUsual: r.usual }),
+      ...(r && { resultUsual: r.usual }),
+      ...(r && newer && { resultPrice: r.price, resultListed: r.listed, resultSalesPerDay: r.sold }),
       reagents: e.reagents.map((x) => {
         const p = list.items.get(x.id);
-        return p ? { ...x, price: p.buy, usual: p.usual } : x;
+        return p ? { ...x, price: newer ? p.buy : x.price, usual: p.usual } : x;
       }),
     };
   });
-  return { ...feed, recipes, pricesAsOf: new Date(list.asOf).toISOString() };
+  return { ...feed, recipes, pricesAsOf: newer ? new Date(list.asOf).toISOString() : feed.pricesAsOf };
 }
 
 /** Far above the 7 day median: often a scan that missed the cheap listings, sometimes a real spike. */

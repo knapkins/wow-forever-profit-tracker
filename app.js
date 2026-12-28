@@ -1,4 +1,4 @@
-import { PROFESSIONS, SUSPECT, buildRows, clock, parsePrices, sortRows, splitMoney, splitPinned, withPrices } from './calc.js?v=22';
+import { PROFESSIONS, SUSPECT, buildRows, clock, parsePrices, sortRows, splitMoney, splitPinned, withPrices } from './calc.js?v=23';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;

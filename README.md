@@ -17,7 +17,7 @@ It is a static page with no build step. Each visitor's browser reads current pri
 | Listed | Units on the auction house at the last scan |
 | Market / day | Auction price × sold / day |
 
-Prices come from AHledger's full price list, which picks up new scans sooner than its crafting feed. The crafting feed supplies the recipes, and its prices are used if the list can't load. A price more than 3 times its 7-day median gets an orange warning, because a scan that missed the cheap listings looks the same as a real spike.
+Recipes come from AHledger's crafting feed. Prices come from that feed or from AHledger's full price list, whichever has the newer scan. A price more than 3 times its 7-day median gets an orange warning, because a scan that missed the cheap listings looks the same as a real spike.
 
 Auction deposits, cooldowns and the cost of learning a recipe are not included in profit. Intermediate reagents are priced as bought, not crafted.
 

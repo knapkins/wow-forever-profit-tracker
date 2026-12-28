@@ -144,14 +144,23 @@ test('the price list fills in the prices it leaves empty', () => {
   assert.equal(parsePrices('<html>'), null);
 });
 
-test('list prices replace the feed prices, unless the list is missing or older', () => {
+test('list prices replace the feed prices, unless the list is missing', () => {
   const feed = { pricesAsOf: '2026-12-28T10:22:58.000Z', recipes: [entry({ reagents: [{ id: 50, name: 'Herb', qty: 2, price: 11505 }, { id: 99, name: 'Rare', qty: 1, price: 5 }] })] };
   const now = withPrices(feed, parsePrices(LIST));
   const r = buildRow(now.recipes[0], data, 0.05);
   assert.deepEqual([r.cost, r.ah, r.listed, r.sold], [574 * 2 + 5, 1100, 7, 2.5]);
   assert.equal(Date.parse(now.pricesAsOf), 1798455455000);
   assert.equal(withPrices(feed, null), feed);
-  assert.equal(withPrices({ ...feed, pricesAsOf: '2026-12-29T00:00:00.000Z' }, parsePrices(LIST)).recipes, feed.recipes);
+});
+
+test('a newer crafting feed keeps its own prices, and unusual ones are still marked', () => {
+  const pricesAsOf = '2026-12-29T00:00:00.000Z';
+  const feed = { pricesAsOf, recipes: [entry({ reagents: [{ id: 50, name: 'Herb', qty: 1, price: 11505 }] })] };
+  const now = withPrices(feed, parsePrices(LIST));
+  const r = buildRow(now.recipes[0], data, 0.05);
+  assert.equal(now.pricesAsOf, pricesAsOf);
+  assert.deepEqual([r.cost, r.ah, r.listed, r.sold], [11505, 1000, 40, 12.5]);
+  assert.deepEqual([r.costSuspect, r.ahSuspect, r.reagents[0].usual], [true, true, 849]);
 });
 
 test('prices over 3 times the usual are marked, but not when a vendor is cheaper', () => {

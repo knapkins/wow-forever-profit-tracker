@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRow, buildRows, clock, filterRows, sortRows, splitMoney, splitPinned } from '../calc.js';
+import { buildRow, buildRows, clock, filterRows, parsePrices, sortRows, splitMoney, splitPinned, withPrices } from '../calc.js';
 
 const data = {
   items: { 1: [500, 1], 2: [0, 0], 3: [null, 77] },
@@ -130,4 +130,35 @@ test('pinned rows ignore every filter except the profession, and are not listed 
   assert.deepEqual(keys({ hideCooldowns: true }, ['a', 'c']), ['ac', '']);
   assert.deepEqual(keys({ profession: 'Alchemy' }, ['a', 'b']), ['a', 'c']);
   assert.deepEqual(keys({ profession: 'Tailoring' }, ['a', 'b']), ['', '']);
+});
+
+const LIST = 'AHL1|forever/pvp/alliance/us|1798455455|3\n1:1200:900:7:300:350:10:400:25:1000:1100\n50:799:574:7619:849:1482:100:2598:113550::574\n51:10:8:330:12:12:1:44:2915::\n';
+
+test('the price list fills in the prices it leaves empty', () => {
+  const { asOf, items } = parsePrices(LIST);
+  assert.equal(asOf, 1798455455000);
+  assert.deepEqual(items.get(1), { price: 1100, buy: 1000, listed: 7, sold: 2.5, usual: 300 });
+  assert.deepEqual([items.get(50).price, items.get(50).buy], [574, 574]);
+  assert.deepEqual([items.get(51).price, items.get(51).buy], [10, 10]);
+  assert.equal(parsePrices('AHL2|x|1798455455|1\n1:1:1:1:1:1:1:1:1:1:1'), null);
+  assert.equal(parsePrices('<html>'), null);
+});
+
+test('list prices replace the feed prices, unless the list is missing or older', () => {
+  const feed = { pricesAsOf: '2026-12-28T10:22:58.000Z', recipes: [entry({ reagents: [{ id: 50, name: 'Herb', qty: 2, price: 11505 }, { id: 99, name: 'Rare', qty: 1, price: 5 }] })] };
+  const now = withPrices(feed, parsePrices(LIST));
+  const r = buildRow(now.recipes[0], data, 0.05);
+  assert.deepEqual([r.cost, r.ah, r.listed, r.sold], [574 * 2 + 5, 1100, 7, 2.5]);
+  assert.equal(Date.parse(now.pricesAsOf), 1798455455000);
+  assert.equal(withPrices(feed, null), feed);
+  assert.equal(withPrices({ ...feed, pricesAsOf: '2026-12-29T00:00:00.000Z' }, parsePrices(LIST)).recipes, feed.recipes);
+});
+
+test('prices over 3 times the usual are marked, but not when a vendor is cheaper', () => {
+  const make = (price, usual, id = 50) => buildRow(entry({ resultPrice: price, resultUsual: usual, reagents: [{ id, name: 'Herb', qty: 1, price, usual }] }), data, 0.05);
+  const marks = (r) => [r.ahSuspect, r.costSuspect];
+  assert.deepEqual(marks(make(301, 100)), [true, true]);
+  assert.deepEqual(marks(make(300, 100)), [false, false]);
+  assert.deepEqual(marks(make(301, undefined)), [false, false]);
+  assert.deepEqual(marks(make(301, 100, 90)), [true, false]);
 });

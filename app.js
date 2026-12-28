@@ -1,7 +1,8 @@
-import { PROFESSIONS, buildRows, clock, sortRows, splitMoney, splitPinned } from './calc.js?v=21';
+import { PROFESSIONS, SUSPECT, buildRows, clock, parsePrices, sortRows, splitMoney, splitPinned, withPrices } from './calc.js?v=22';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
+const PRICES = `${AHLEDGER}/pricetable/forever.pvp.alliance.us`;
 const ICONS = 'https://render.worldofwarcraft.com/forever-us/icons/56/';
 const PAGE_SIZE = 50;
 const REFRESH_MS = 10 * 60 * 1000;
@@ -110,6 +111,7 @@ function renderProfessions() {
   $('professions').innerHTML = ['', ...PROFESSIONS].map((p) =>
     `<button type="button" data-prof="${p}" aria-pressed="${p === profession}">${icon(PROFESSION_ICONS[p])}${p || 'All professions'}</button>`).join('');
 }
+const warn = (on, text) => on ? `<i class="warn" role="img" aria-label="${text}" title="${text}"></i>` : '';
 const vendorCash = (r) => r.vendorUnknown ? '<span class="none" title="Not known yet. Open the item to look it up.">?</span>' : cash(r.vendor);
 function rowHtml(r) {
   const isPinned = pins.has(r.key);
@@ -119,7 +121,7 @@ function rowHtml(r) {
   const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
   return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}${isPinned ? ' pinned' : ''}" data-key="${esc(r.key)}">
     <td><div class="item">${icon(r.icon, 'icon')}<span><span class="name"><button type="button" class="q" aria-expanded="${open}">${esc(r.name)}</button><button type="button" class="pin" aria-pressed="${isPinned}" aria-label="Pin ${esc(r.name)}" title="${isPinned ? 'Unpin' : 'Pin to top'}"></button></span><small><span class="craft">${esc(craft)}</span>${esc(sub && ` · ${sub}`)}</small></span></div></td>
-    <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
+    <td>${warn(r.ahSuspect, `Over ${SUSPECT} times its usual price`)}${cash(r.ah)}</td><td>${warn(r.costSuspect, `A reagent is over ${SUSPECT} times its usual price`)}${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
     <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
     <td>${num(r.sold)}</td><td>${num(r.listed)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
 }
@@ -127,16 +129,18 @@ function detailHtml(r) {
   const reagents = r.reagents.map((x) => {
     const from = x.from === 'vendor' ? 'from a vendor' : x.from === 'ah' ? 'auction house' : 'no price';
     return `<li>${icon(data.items[x.id]?.[1])}<span>${x.qty} × ${esc(x.name)}</span>
-      ${cash(x.price === null ? null : x.price * x.qty)}<span class="from">${from}</span></li>`;
+      ${cash(x.price === null ? null : x.price * x.qty)}<span class="from">${from}</span>${x.suspect ? `<span class="odd">${warn(true, 'Unusual price')}usually ${cash(x.usual * x.qty)}</span>` : ''}</li>`;
   }).join('');
   const thin = r.ah !== null && r.listed !== null && r.listed < 10
     ? '<p class="from">Few are listed, so this auction price is a rough guide.</p>' : '';
+  const odd = r.ahSuspect || r.costSuspect
+    ? `<p class="odd">${warn(true, 'Unusual price')}${r.ahSuspect ? `The auction price is usually about ${cash(r.usual)}.` : 'A reagent costs far more than usual.'} The last scan may have missed cheaper listings, so check in game.</p>` : '';
   return `<tr class="detail ${esc(r.quality)}"><td colspan="${columns().length}"><div class="recipe">
     <div><h2>Reagents</h2><ul>${reagents}</ul></div>
     <div><h2>Per craft</h2><dl>
       <dt>Profit at auction</dt><dd>${cash(r.ahProfit, tone(r.ahProfit))}</dd>
       <dt>Profit at vendor</dt><dd>${cash(r.vendorProfit, tone(r.vendorProfit))}</dd>
-      <dt>Listed now</dt><dd>${num(r.listed)}</dd></dl>${thin}
+      <dt>Listed now</dt><dd>${num(r.listed)}</dd></dl>${odd}${thin}
       <p class="links"><a href="${esc(r.url)}" target="_blank" rel="nofollow noopener">Price history on AHledger</a>
       <a href="https://www.wowhead.com/forever/item=${r.itemId}" target="_blank" rel="noopener">View item on Wowhead</a></p></div>
     <section class="tipbox">${gameTooltip(r)}</section>
@@ -178,13 +182,16 @@ function renderScan(error = '') {
   const age = mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.floor(mins / 60)} hr ago` : `${Math.floor(mins / 1440)} days ago`;
   $('scan').textContent = `Auction house last scanned ${age}.${error}`;
 }
-async function getJson(url) {
+async function get(url) {
   const res = await fetch(url).catch(() => {
     throw Object.assign(new Error('Check your connection, then try again.'), { unreachable: url });
   });
   if (!res.ok) throw new Error(res.status === 429 ? 'Too many requests. Wait a minute, then try again.' : `The server answered ${res.status}.`);
-  return res.json();
+  return res;
 }
+const getJson = async (url) => (await get(url)).json();
+/** The full price list, or null so the crafting feed's own prices are used. */
+const getPrices = () => get(PRICES).then((res) => res.text()).then(parsePrices).catch(() => null);
 /* the browser hides why a request failed, so say what usually blocks it and how to check */
 const BLOCKED = `Your browser couldn’t connect to AHledger, the site that supplies them.
   <span class="help">If trying again doesn’t help, open the <a href="${esc(API)}" target="_blank" rel="noopener nofollow">price test page</a>.</span>
@@ -195,11 +202,11 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=19'), getJson(API)]);
+    const [items, prices, list] = await Promise.all([data ?? getJson('data/items.json?v=19'), getJson(API), getPrices()]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;
-    feed = prices;
+    feed = withPrices(prices, list);
     rebuild({ keepPage: !first });
     renderScan();
     if (!tooltips) {

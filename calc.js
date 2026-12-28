@@ -4,6 +4,47 @@ export const PROFESSIONS = [
   'Alchemy', 'Blacksmithing', 'Cooking', 'Enchanting', 'Engineering', 'First Aid', 'Leatherworking', 'Tailoring',
 ];
 
+/**
+ * AHledger's full price list, one item a line: id, median, minimum, quantity, 7 day median, 30 day median,
+ * 30 day range (2 numbers), units sold a day times ten, buy price, market price. An empty buy price equals
+ * the market price, and an empty market price equals the median. Returns null for anything unexpected.
+ */
+export function parsePrices(text) {
+  const [head, ...lines] = text.split('\n');
+  const [version, , asOf] = head.split('|');
+  if (version !== 'AHL1' || !(asOf > 0)) return null;
+  const items = new Map();
+  for (const line of lines) {
+    const p = line.split(':');
+    if (p.length < 11) continue;
+    const [id, median, , listed, week, , , , sold10, buy, market] = p.map((v) => (v === '' ? null : +v));
+    const price = market ?? median;
+    items.set(id, { price, buy: buy ?? price, listed, sold: sold10 === null ? null : sold10 / 10, usual: week });
+  }
+  return items.size ? { asOf: asOf * 1000, items } : null;
+}
+
+/** The crafting feed with prices from the full list, which picks up new scans sooner. */
+export function withPrices(feed, list) {
+  if (!list || list.asOf < Date.parse(feed.pricesAsOf)) return feed;
+  const recipes = feed.recipes.map((e) => {
+    const r = list.items.get(e.result.id);
+    return {
+      ...e,
+      ...(r && { resultPrice: r.price, resultListed: r.listed, resultSalesPerDay: r.sold, resultUsual: r.usual }),
+      reagents: e.reagents.map((x) => {
+        const p = list.items.get(x.id);
+        return p ? { ...x, price: p.buy, usual: p.usual } : x;
+      }),
+    };
+  });
+  return { ...feed, recipes, pricesAsOf: new Date(list.asOf).toISOString() };
+}
+
+/** Far above the 7 day median: often a scan that missed the cheap listings, sometimes a real spike. */
+export const SUSPECT = 3;
+const suspect = (price, usual) => price !== null && usual > 0 && price > usual * SUSPECT;
+
 /** One reagent's unit price: the auction house, or the vendor when that is cheaper. */
 export function reagentPrice(reagent, vendorPrices) {
   const ah = reagent.price ?? null;
@@ -15,7 +56,10 @@ export function reagentPrice(reagent, vendorPrices) {
 /** Turn one AHledger recipe into a table row. `cut` is the auction house fee, e.g. 0.05. */
 export function buildRow(entry, data, cut) {
   const { recipe, result } = entry;
-  const reagents = entry.reagents.map((r) => ({ ...r, ...reagentPrice(r, data.vendor) }));
+  const reagents = entry.reagents.map((r) => {
+    const p = reagentPrice(r, data.vendor);
+    return { ...r, ...p, suspect: p.from === 'ah' && suspect(p.price, r.usual) };
+  });
   const cost = reagents.some((r) => r.price === null)
     ? null
     : reagents.reduce((sum, r) => sum + r.price * r.qty, 0);
@@ -46,6 +90,9 @@ export function buildRow(entry, data, cut) {
     vendorUnknown: vendorRaw === null,
     cooldownHours: data.cooldownHours[recipe.spellId] ?? 0,
     listed: entry.resultListed ?? null,
+    usual: entry.resultUsual ?? null,
+    ahSuspect: suspect(ah, entry.resultUsual),
+    costSuspect: reagents.some((r) => r.suspect),
     yieldQty, reagents, ah, cost, vendor, ahProfit, vendorProfit, profit,
     sellTo: profit === null ? null : vendorWins ? 'vendor' : 'ah',
     margin: profit === null || !cost ? null : (profit / cost) * 100,

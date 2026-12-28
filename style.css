@@ -172,6 +172,11 @@ tbody tr.row.open { background: linear-gradient(90deg, #4f3607, #3d2a05 60%, #2a
 .coin.s { background-image: url(img/coin-s.webp); }
 .coin.c { background-image: url(img/coin-c.webp); }
 .good { color: var(--good); } .bad { color: var(--bad); } .none { color: #857d70; }
+.warn {
+  display: inline-block; width: 14px; height: 13px; margin-right: 4px; vertical-align: -1px;
+  background: #ff9a3c; clip-path: path(evenodd, 'M7 0 14 13H0ZM6 4.500 6.300 8.500H7.700L8 4.500ZM6.200 9.700V11.300H7.800V9.700Z');
+}
+.odd { color: #ffb46b; } .recipe p.odd { max-width: 300px; } .odd .cash { vertical-align: middle; }
 .via { display: block; font-size: 12px; line-height: 1.15; color: var(--dim); }
 .notice { padding: 60px 20px; text-align: center; font-size: 16px; line-height: 1.5; color: var(--gold); position: sticky; left: 0; }
 .notice .help { display: block; max-width: 460px; margin: 10px auto 0; color: #fff; }

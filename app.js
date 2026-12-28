@@ -127,7 +127,8 @@ function detailHtml(r) {
       <dt>Profit at auction</dt><dd>${cash(r.ahProfit, tone(r.ahProfit))}</dd>
       <dt>Profit at vendor</dt><dd>${cash(r.vendorProfit, tone(r.vendorProfit))}</dd>
       <dt>Listed now</dt><dd>${num(r.listed)}</dd></dl>${thin}
-      <a href="${esc(r.url)}" target="_blank" rel="nofollow noopener">Price history on AHledger</a></div>
+      <p class="links"><a href="${esc(r.url)}" target="_blank" rel="nofollow noopener">Price history on AHledger</a>
+      <a href="https://www.wowhead.com/forever/item=${r.itemId}" target="_blank" rel="noopener">View item on Wowhead</a></p></div>
     <section class="tipbox">${gameTooltip(r)}</section>
   </div></td></tr>`;
 }

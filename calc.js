@@ -39,6 +39,7 @@ export function buildRow(entry, data, cut) {
     recipeName: recipe.name,
     quality: result.quality,
     profession: recipe.profession,
+    skill: data.skill?.[recipe.spellId] ?? null, // AHledger's own skillRequired is only an estimate
     url: result.url,
     icon,
     vendorUnknown: vendorRaw === null,
@@ -67,6 +68,7 @@ export function filterRows(rows, f) {
     (f.minProfit === null || (r.profit !== null && r.profit >= f.minProfit)) &&
     (f.minMargin === null || (r.margin !== null && r.margin >= f.minMargin)) &&
     (f.minSold === null || (r.sold !== null && r.sold >= f.minSold)) &&
+    (f.minListed === null || (r.listed !== null && r.listed >= f.minListed)) &&
     (!f.hideCooldowns || !r.cooldownHours) &&
     (f.showUnpriced || r.profit !== null));
 }

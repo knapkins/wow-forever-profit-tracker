@@ -14,6 +14,7 @@ It is a static page with no build step. Each visitor's browser reads current pri
 | Profit | The better of auction (after the cut) and vendor, minus the cost |
 | Margin | Profit ÷ cost |
 | Sold / day | AHledger's estimate for the whole market, not one realm |
+| Listed | Units on the auction house at the last scan |
 | Market / day | Auction price × sold / day |
 
 Auction deposits, cooldowns and the cost of learning a recipe are not included in profit. Intermediate reagents are priced as bought, not crafted.
@@ -28,7 +29,7 @@ Run the tests with `node --test`.
 
 ## After a game patch
 
-Vendor prices, icons, cooldowns and item tooltips come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
+Vendor prices, icons, cooldowns, skill requirements and item tooltips come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
 
 ```bash
 python3 scripts/build_items.py
@@ -36,6 +37,8 @@ python3 scripts/build_tooltips.py
 ```
 
 Tooltips are worked out from the client's own tables and wording. Percentages such as hit and crit assume level 60. Durability is left out, because the client tables don't contain it.
+
+Skill requirements come from each recipe item. Trainer-taught recipes use the levels recorded in [ProfessionBuddy](https://github.com/m4ru92/ProfessionBuddy) (MIT licence, © 2026 m4ru): seen at a Forever trainer, or Classic's level moved by as much as Forever moved the recipe. Where none of those exist, the page shows the profession alone.
 
 The list of reagents that vendors sell is at the top of `build_items.py`. It comes from the original game, so correct it there if Forever differs.
 

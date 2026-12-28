@@ -121,10 +121,10 @@ select option { background: #14110d; }
 
 /* ---------- table ---------- */
 .scroll { flex: 1; overflow: auto; min-height: 0; position: relative; }
-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 800px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 860px; }
 th { position: sticky; top: 0; z-index: 3; padding: 0; background: #14110d; font-weight: 400; }
 th button {
-  width: 100%; height: 30px; padding: 0 4px; cursor: pointer; white-space: nowrap; text-align: right;
+  width: 100%; height: 30px; padding: 0 1px; cursor: pointer; white-space: nowrap; text-align: right;
   font: 12.5px/1 var(--ui); color: #fff; text-shadow: var(--shadow);
   background: none; border: 5px solid transparent; border-width: 3px 5px; border-image: url(img/bar.svg) 8 fill / 8px;
 }
@@ -135,7 +135,7 @@ th[aria-sort] button::after {
   background: var(--gold); clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 th[aria-sort=ascending] button::after { transform: scaleY(-1); }
-td { padding: 4px 6px; text-align: right; white-space: nowrap; font-size: 13.5px; }
+td { padding: 4px 4px; text-align: right; white-space: nowrap; font-size: 13.5px; }
 td:first-child { text-align: left; padding: 0; }
 tbody tr.row { cursor: pointer; }
 tbody tr.row:hover { background: linear-gradient(90deg, #6b4a0a99, #4a320555 60%, #0000); }

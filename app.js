@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js';
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=6';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -14,6 +14,7 @@ const COLUMNS = [
   { key: 'profit', label: 'Profit', tip: 'Per craft: auction house or vendor, whichever pays more' },
   { key: 'margin', label: 'Margin', tip: 'Profit as a share of the cost to craft' },
   { key: 'sold', label: 'Sold / day', tip: 'Estimated units sold a day in this market' },
+  { key: 'listed', label: 'Listed', tip: 'Units on the auction house at the last scan' },
   { key: 'market', label: 'Market / day', tip: 'Auction price times units sold a day' },
 ];
 const PROFESSION_ICONS = {
@@ -24,7 +25,7 @@ const PROFESSION_ICONS = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'cut'];
+const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'minListed', 'cut'];
 const CHECKS = ['hideCooldowns', 'showUnpriced', 'showVendor'];
 
 let data, feed, tooltips, rows = [], shown = [];
@@ -58,6 +59,7 @@ function filters() {
     minProfit: coins.every((c) => c === null) ? null : coins[0] * 10000 + coins[1] * 100 + coins[2],
     minMargin: value('minMargin'),
     minSold: value('minSold'),
+    minListed: value('minListed'),
     hideCooldowns: $('hideCooldowns').checked,
     showUnpriced: $('showUnpriced').checked,
   };
@@ -95,13 +97,13 @@ function renderProfessions() {
 const vendorCash = (r) => r.vendorUnknown ? '<span class="none" title="Not known yet. Open the item to look it up.">?</span>' : cash(r.vendor);
 function rowHtml(r) {
   const open = r.key === openKey;
-  const sub = [r.profession, r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
+  const sub = [r.skill ? `${r.profession}\u00a0${r.skill}` : r.profession, r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
   const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
   return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}" data-key="${esc(r.key)}">
     <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small>${esc(sub)}</small></span></button></td>
     <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
     <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
-    <td>${num(r.sold)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
+    <td>${num(r.sold)}</td><td>${num(r.listed)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
 }
 function detailHtml(r) {
   const reagents = r.reagents.map((x) => {
@@ -171,7 +173,7 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json'), getJson(API)]);
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=6'), getJson(API)]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;

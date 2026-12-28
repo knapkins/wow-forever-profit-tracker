@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild data/items.json from the WoW Forever client tables on wago.tools.
 
-Only static game data goes in here (vendor prices, icons, craft cooldowns).
+Only static game data goes in here (vendor prices, icons, craft cooldowns,
+skill requirements).
 Auction prices are never stored: the page reads them live from AHledger.
 
 Run after a game patch:  python3 scripts/build_items.py
@@ -10,6 +11,8 @@ import csv
 import io
 import json
 import pathlib
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -30,15 +33,81 @@ VENDOR_REAGENTS = [
     17034, 17035, 159,                                # seeds, spring water
 ]
 
+PROFESSIONS = {"171", "164", "333", "202", "165", "197"}  # SkillLine ids
+
+# Trainers' requirements aren't in the client. These two files (MIT licence) hold
+# the ones m4ru recorded at Forever trainers, and Classic's trainer levels.
+LEARN = ("https://raw.githubusercontent.com/m4ru92/ProfessionBuddy/"
+         "4b026fabcef8320e54f61a38af008be32c82c19b/tools/forever/")
+
+
+def fetch(url, tries=4):
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+                return r.read().decode("utf-8-sig")
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or n == tries - 1:
+                raise
+            time.sleep(3 * (n + 1))  # busy server
+
 
 def get(path):
-    with urllib.request.urlopen(urllib.request.Request(WAGO + path, headers=UA), timeout=120) as r:
-        return r.read().decode("utf-8-sig")
+    return fetch(WAGO + path)
 
 
 def table(name, build):
     """A client table with the live hotfixes applied: some items only exist as hotfixes."""
     return list(csv.DictReader(io.StringIO(get(f"/db2/{name}/csv?version={build}&useHotfixes=1"))))
+
+
+def skills(build, sparse):
+    """{recipe spell id: profession skill needed to learn it}, best evidence first.
+
+    AHledger has a skillRequired too, but it is only an estimate (40 below the
+    skill where the recipe turns yellow) and is usually 15 to 35 too low.
+    """
+    with ThreadPoolExecutor(6) as pool:
+        lines, effects, item_effects, links = pool.map(
+            lambda n: table(n, build), ["SkillLineAbility", "SpellEffect", "ItemEffect", "ItemXItemEffect"])
+        captures, classic = pool.map(lambda n: json.loads(fetch(LEARN + n)), ["trainer_captures.json", "era_learn_inputs.json"])
+
+    # recipe item -> the item's spell, or the spell that one teaches (effect 36)
+    teaches = {}
+    for e in effects:
+        if e["Effect"] == "36":
+            teaches.setdefault(e["SpellID"], set()).add(e["EffectTriggerSpell"])
+    item_spell = {e["ID"]: e["SpellID"] for e in item_effects}
+    rank = {s["ID"]: int(s["RequiredSkillRank"]) for s in sparse if s["RequiredSkill"] in PROFESSIONS}
+    recipe_item = {}
+    for x in links:
+        spell, need = item_spell.get(x["ItemEffectID"]), rank.get(x["ItemID"])
+        if spell and need:
+            for s in {spell} | teaches.get(spell, set()):
+                recipe_item[s] = min(need, recipe_item.get(s, need))
+
+    out = {}
+    for r in lines:
+        if r["SkillLine"] not in PROFESSIONS:
+            continue
+        spell, yellow = r["Spell"], int(r["TrivialSkillLineRankLow"])
+        old = classic["spells"].get(spell, {})
+        base = old.get("eraTrainer") or old.get("eraItemRank")
+        if r["AcquireMethod"] in ("1", "2"):  # known from the start
+            need = max(1, int(r["MinSkillLineRank"]))
+        elif spell in captures["captures"]:
+            need = captures["captures"][spell]["rank"]
+        elif spell in recipe_item:
+            need = recipe_item[spell]
+        elif base and yellow and old.get("eraYellow"):
+            # Forever moved most recipes by a fixed amount: move Classic's level with it.
+            need = base + yellow - old["eraYellow"]
+            if not 1 <= need <= yellow:
+                continue
+        else:
+            continue  # unknown: the page shows the profession alone
+        out[spell] = need
+    return out
 
 
 def main():
@@ -74,11 +143,13 @@ def main():
         if ms >= HOUR_MS:
             cds[c["SpellID"]] = round(ms / HOUR_MS)
 
+    skill = skills(build, sparse)
+
     OUT.write_text(json.dumps(
-        {"build": build, "items": items, "vendor": vendor, "cooldownHours": cds},
+        {"build": build, "items": items, "vendor": vendor, "cooldownHours": cds, "skill": skill},
         separators=(",", ":")))
     print(f"build {build}: {len(items)} items, {len(vendor)} vendor reagents, "
-          f"{len(cds)} cooldowns, {OUT.stat().st_size // 1024} KB")
+          f"{len(cds)} cooldowns, {len(skill)} skill levels, {OUT.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":

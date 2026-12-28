@@ -6,6 +6,7 @@ const data = {
   items: { 1: [500, 1], 2: [0, 0], 3: [null, 77] },
   vendor: { 90: 100 },
   cooldownHours: { 7: 48 },
+  skill: { 5: 280 },
 };
 const entry = (over = {}) => ({
   recipe: { spellId: 5, name: 'Thing', profession: 'Alchemy' },
@@ -22,6 +23,13 @@ test('auction profit takes the cut, margin is profit over cost', () => {
   assert.equal(r.margin, 137.5);
   assert.equal(r.sellTo, 'ah');
   assert.equal(r.market, 12500);
+});
+
+test('skill and units listed carry over, and stay unknown when missing', () => {
+  const r = buildRow(entry(), data, 0.05);
+  assert.deepEqual([r.skill, r.listed], [280, 40]);
+  const none = buildRow(entry({ recipe: { spellId: 6, name: 'Thing', profession: 'Alchemy', skillRequired: 9 }, resultListed: undefined }), data, 0.05);
+  assert.deepEqual([none.skill, none.listed], [null, null]);
 });
 
 test('the vendor wins when it pays more than the auction house', () => {
@@ -68,7 +76,7 @@ test('hotfixed items: unknown vendor price, name from the recipe', () => {
   assert.equal(buildRow(entry({ result: { ...entry().result, id: 2 } }), data, 0).vendorUnknown, false);
 });
 
-const none = { profession: '', search: '', minProfit: null, minMargin: null, minSold: null, hideCooldowns: false, showUnpriced: false };
+const none = { profession: '', search: '', minProfit: null, minMargin: null, minSold: null, minListed: null, hideCooldowns: false, showUnpriced: false };
 test('filters: minimums are inclusive, unknowns hide', () => {
   const r = buildRow(entry(), data, 0.05);
   const n = (f) => filterRows([r], { ...none, ...f }).length;
@@ -77,6 +85,9 @@ test('filters: minimums are inclusive, unknowns hide', () => {
   assert.equal(n({ minMargin: 137.5 }), 1);
   assert.equal(n({ minMargin: 138 }), 0);
   assert.equal(n({ minSold: 13 }), 0);
+  assert.equal(n({ minListed: 40 }), 1);
+  assert.equal(n({ minListed: 41 }), 0);
+  assert.equal(filterRows([{ ...r, listed: null }], { ...none, minListed: 0 }).length, 0);
   assert.equal(n({ profession: 'Tailoring' }), 0);
   assert.equal(n({ search: ' thi' }), 1);
   assert.equal(filterRows([{ ...r, profit: null }], none).length, 0);

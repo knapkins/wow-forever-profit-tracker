@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRow, buildRows, clock, filterRows, sortRows, splitMoney } from '../calc.js';
+import { buildRow, buildRows, clock, filterRows, sortRows, splitMoney, splitPinned } from '../calc.js';
 
 const data = {
   items: { 1: [500, 1], 2: [0, 0], 3: [null, 77] },
@@ -118,4 +118,16 @@ test('sorting keeps unknowns last in both directions', () => {
 test('money splits into gold, silver and copper', () => {
   assert.deepEqual(splitMoney(-123456), { neg: true, g: 12, s: 34, c: 56 });
   assert.deepEqual(splitMoney(99.6), { neg: false, g: 0, s: 1, c: 0 });
+});
+
+test('pinned rows ignore every filter except the profession, and are not listed twice', () => {
+  const row = (key, profession, profit) => ({ key, name: key, recipeName: key, profession, profit, cost: 1, margin: 1, sold: 1, listed: 1, skill: 1, cooldownHours: 24 });
+  const rows = [row('a', 'Alchemy', null), row('b', 'Cooking', 5), row('c', 'Alchemy', 900)];
+  const f = { profession: '', search: 'c', minProfit: 100, maxCost: null, minMargin: null, maxMargin: null, minSold: null, minListed: null, maxSkill: null, hideCooldowns: false, showUnpriced: false };
+  const keys = (over, pins) => { const s = splitPinned(rows, { ...f, ...over }, new Set(pins)); return [s.pinned, s.rest].map((x) => x.map((r) => r.key).join('')); };
+  assert.deepEqual(keys({}, []), ['', 'c']);
+  assert.deepEqual(keys({}, ['a', 'b']), ['ab', 'c']);
+  assert.deepEqual(keys({ hideCooldowns: true }, ['a', 'c']), ['ac', '']);
+  assert.deepEqual(keys({ profession: 'Alchemy' }, ['a', 'b']), ['a', 'c']);
+  assert.deepEqual(keys({ profession: 'Tailoring' }, ['a', 'b']), ['', '']);
 });

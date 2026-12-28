@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, clock, filterRows, sortRows, splitMoney } from './calc.js?v=19';
+import { PROFESSIONS, buildRows, clock, sortRows, splitMoney, splitPinned } from './calc.js?v=21';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -28,8 +28,17 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const FIELDS = ['search', 'pg', 'ps', 'pc', 'cg', 'cs', 'cc', 'minMargin', 'maxMargin', 'minSold', 'minListed', 'maxSkill', 'cut'];
 const CHECKS = ['hideCooldowns', 'showUnpriced', 'showVendor'];
 
-let data, feed, tooltips, rows = [], shown = [];
+let data, feed, tooltips, rows = [], shown = [], pinned = [];
 let profession = '', sort = { key: 'profit', dir: 'desc' }, page = 0, openKey = null;
+
+/* ---------- pinned items, remembered in this browser ---------- */
+const PINS = 'pinned';
+let pins = new Set();
+try { pins = new Set(JSON.parse(localStorage.getItem(PINS)) ?? []); } catch { /* start with none */ }
+function togglePin(key) {
+  if (!pins.delete(key)) pins.add(key);
+  try { localStorage.setItem(PINS, JSON.stringify([...pins])); } catch { /* they last until the page closes */ }
+}
 
 /* ---------- formatting ---------- */
 const NONE = '<span class="none">—</span>';
@@ -103,12 +112,13 @@ function renderProfessions() {
 }
 const vendorCash = (r) => r.vendorUnknown ? '<span class="none" title="Not known yet. Open the item to look it up.">?</span>' : cash(r.vendor);
 function rowHtml(r) {
+  const isPinned = pins.has(r.key);
   const open = r.key === openKey;
   const craft = `${r.profession}${r.skill ? ` ${r.skill}` : ''}${r.seconds ? ` | ${clock(r.seconds)}` : ''}`;
   const sub = [r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
   const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
-  return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}" data-key="${esc(r.key)}">
-    <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small><span class="craft">${esc(craft)}</span>${esc(sub && ` · ${sub}`)}</small></span></button></td>
+  return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}${isPinned ? ' pinned' : ''}" data-key="${esc(r.key)}">
+    <td><div class="item">${icon(r.icon, 'icon')}<span><span class="name"><button type="button" class="q" aria-expanded="${open}">${esc(r.name)}</button><button type="button" class="pin" aria-pressed="${isPinned}" aria-label="Pin ${esc(r.name)}" title="${isPinned ? 'Unpin' : 'Pin to top'}"></button></span><small><span class="craft">${esc(craft)}</span>${esc(sub && ` · ${sub}`)}</small></span></div></td>
     <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
     <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
     <td>${num(r.sold)}</td><td>${num(r.listed)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
@@ -135,20 +145,23 @@ function detailHtml(r) {
 function renderRows() {
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   page = Math.min(page, pages - 1);
-  $('rows').innerHTML = shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(rowHtml).join('');
-  $('count').textContent = `${shown.length.toLocaleString('en-US')} items`;
+  // pinned items head every page
+  $('rows').innerHTML = [...pinned, ...shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)].map(rowHtml).join('');
+  $('count').textContent = `${(pinned.length + shown.length).toLocaleString('en-US')} items`;
   $('page').textContent = `Page ${page + 1} of ${pages}`;
   $('prev').disabled = page === 0;
   $('next').disabled = page >= pages - 1;
   $('notice').hidden = shown.length > 0;
-  if (!shown.length) $('notice').textContent = 'No items match these filters.';
+  if (!shown.length) $('notice').textContent = `No ${pinned.length ? 'other ' : ''}items match these filters.`;
 }
 function update({ keepPage = false } = {}) {
   if (sort.key === 'vendor' && !$('showVendor').checked) sort = { key: 'profit', dir: 'desc' }; // can't sort by a hidden column
   saveState();
   renderHead();
   if (!feed) return;
-  shown = sortRows(filterRows(rows, filters()), sort.key, sort.dir);
+  const split = splitPinned(rows, filters(), pins);
+  pinned = sortRows(split.pinned, sort.key, sort.dir);
+  shown = sortRows(split.rest, sort.key, sort.dir);
   if (!keepPage) { page = 0; $('scroll').scrollTop = 0; }
   $('tooltip').hidden = true;
   renderRows();
@@ -241,9 +254,15 @@ $('rows').addEventListener('click', (e) => {
   const tr = e.target.closest('tr.row');
   if (!tr) return;
   const key = tr.dataset.key;
+  if (e.target.closest('.pin')) {
+    togglePin(key);
+    update({ keepPage: true });
+    if (!e.detail) $('rows').querySelector(`[data-key="${CSS.escape(key)}"] .pin`)?.focus(); // keyboard users keep their place
+    return;
+  }
   openKey = openKey === key ? null : key;
   renderRows();
-  $('rows').querySelector(`[data-key="${CSS.escape(key)}"] .item`)?.focus({ preventScroll: true });
+  $('rows').querySelector(`[data-key="${CSS.escape(key)}"] .q`)?.focus({ preventScroll: true });
   const row = openKey && rows.find((r) => r.key === key);
   if (row?.vendorUnknown) lookUpVendor(row);
 });
@@ -270,7 +289,7 @@ function gameTooltip(r) {
 
 const tip = $('tooltip');
 $('rows').addEventListener('mousemove', (e) => {
-  const cell = e.target.closest('tr.row .item');
+  const cell = !e.target.closest('.pin') && e.target.closest('tr.row .item');
   const r = cell && rows.find((x) => x.key === cell.closest('tr').dataset.key);
   tip.hidden = !r;
   if (!r) return;

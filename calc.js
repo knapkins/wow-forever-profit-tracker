@@ -77,6 +77,14 @@ export function filterRows(rows, f) {
     (f.showUnpriced || r.profit !== null));
 }
 
+/** Pinned rows skip every filter except the profession. The rest are filtered as usual. */
+export function splitPinned(rows, f, pins) {
+  return {
+    pinned: rows.filter((r) => pins.has(r.key) && (!f.profession || r.profession === f.profession)),
+    rest: filterRows(rows, f).filter((r) => !pins.has(r.key)),
+  };
+}
+
 /** Sort by any column. Unknown values always go last, whichever way the sort runs. */
 export function sortRows(rows, key, dir) {
   const sign = dir === 'asc' ? 1 : -1;

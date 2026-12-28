@@ -28,13 +28,16 @@ Run the tests with `node --test`.
 
 ## After a game patch
 
-Vendor prices, icons and cooldowns come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
+Vendor prices, icons, cooldowns and item tooltips come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
 
 ```bash
 python3 scripts/build_items.py
+python3 scripts/build_tooltips.py
 ```
 
-The list of reagents that vendors sell is at the top of that script. It comes from the original game, so correct it there if Forever differs.
+Tooltips are worked out from the client's own tables and wording. Percentages such as hit and crit assume level 60. Durability is left out, because the client tables don't contain it.
+
+The list of reagents that vendors sell is at the top of `build_items.py`. It comes from the original game, so correct it there if Forever differs.
 
 ## Data terms
 

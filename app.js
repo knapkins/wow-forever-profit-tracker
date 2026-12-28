@@ -27,7 +27,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'cut'];
 const CHECKS = ['hideCooldowns', 'showUnpriced'];
 
-let data, feed, rows = [], shown = [];
+let data, feed, tooltips, rows = [], shown = [];
 let profession = '', sort = { key: 'profit', dir: 'desc' }, page = 0, openKey = null;
 
 /* ---------- formatting ---------- */
@@ -168,6 +168,8 @@ async function load() {
     feed = prices;
     rebuild({ keepPage: !first });
     renderScan();
+    tooltips ??= await getJson('data/tooltips.json').catch(() => undefined); // hovers only, so it can come last
+    delete tip.dataset.key;
   } catch (err) {
     const why = err instanceof TypeError ? 'Check your connection, then try again.' : err.message;
     if (feed) renderScan(` Refresh failed. ${why}`);
@@ -181,7 +183,7 @@ async function load() {
   }
 }
 
-/** Hotfixed items aren't in the client export, so ask AHledger when one is opened. */
+/** The newest items can be missing from the client export, so ask AHledger when one is opened. */
 async function lookUpVendor(row) {
   try {
     const item = await getJson(`${AHLEDGER}/items/${row.itemId}?game=forever`);
@@ -230,6 +232,18 @@ document.addEventListener('error', (e) => {
   if (e.target.tagName === 'IMG' && e.target.src !== fallback) e.target.src = fallback;
 }, true);
 
+/** The item's own tooltip as the game shows it. Lines are [text, classes, right-hand text]. */
+function gameTooltip(r) {
+  const lines = tooltips?.[r.itemId];
+  const body = lines
+    ? lines.map(([text, cls = '', right]) => right
+      ? `<div><span>${esc(text)}</span><span>${esc(right)}</span></div>`
+      : `<p class="${cls}">${esc(text)}</p>`).join('')
+    : `<p class="d">${tooltips ? 'The game data has no stats for this item yet.' : 'Loading…'}</p>`;
+  return `<strong class="q">${esc(r.name)}</strong>${body}` +
+    (r.vendor ? `<p class="sell">Sell Price: ${cash(r.vendor)}</p>` : '');
+}
+
 const tip = $('tooltip');
 $('rows').addEventListener('mousemove', (e) => {
   const cell = e.target.closest('tr.row .item');
@@ -238,13 +252,17 @@ $('rows').addEventListener('mousemove', (e) => {
   if (!r) return;
   if (tip.dataset.key !== r.key) {
     tip.dataset.key = r.key;
-    tip.className = `tooltip ${r.quality}`;
-    tip.innerHTML = `<strong class="q">${esc(r.name)}</strong><span class="y">${esc(r.profession)}</span>` +
+    tip.className = `tooltip ${r.quality ?? ''}`;
+    tip.innerHTML = `<section><strong>Reagents</strong>` +
       r.reagents.map((x) => `<div><span>${esc(x.name)}</span><span>${x.qty}</span></div>`).join('') +
-      (r.vendor ? `<div><span>Sell price</span>${cash(r.vendor)}</div>` : '');
+      `</section><section>${gameTooltip(r)}</section>`;
   }
-  tip.style.left = `${Math.min(e.clientX + 18, innerWidth - tip.offsetWidth - 8)}px`;
-  tip.style.top = `${Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8)}px`;
+  tip.classList.remove('wide');
+  if (tip.offsetHeight > innerHeight - 16) tip.classList.add('wide'); // long set tooltips on short screens
+  // right of the pointer, or left of it when there is no room
+  const right = e.clientX + 18;
+  tip.style.left = `${right + tip.offsetWidth + 8 <= innerWidth ? right : Math.max(8, e.clientX - 18 - tip.offsetWidth)}px`;
+  tip.style.top = `${Math.max(8, Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8))}px`;
 });
 $('rows').addEventListener('mouseleave', () => { tip.hidden = true; });
 

@@ -37,7 +37,8 @@ def get(path):
 
 
 def table(name, build):
-    return list(csv.DictReader(io.StringIO(get(f"/db2/{name}/csv?version={build}"))))
+    """A client table with the live hotfixes applied: some items only exist as hotfixes."""
+    return list(csv.DictReader(io.StringIO(get(f"/db2/{name}/csv?version={build}&useHotfixes=1"))))
 
 
 def main():
@@ -53,8 +54,8 @@ def main():
         if m["ItemAppearanceModifierID"] == "0" or m["ItemID"] not in gear_icon:
             gear_icon[m["ItemID"]] = look_icon.get(m["ItemAppearanceID"], "0")
 
-    # [vendor sell price, icon file id]. A null price means the item was added by
-    # hotfix and its price isn't in the client export yet.
+    # [vendor sell price, icon file id]. A null price means the client has
+    # no details for the item yet.
     sell = {s["ID"]: int(s["SellPrice"]) for s in sparse}
     items = {}
     for i in item:

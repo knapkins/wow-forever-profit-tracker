@@ -183,13 +183,22 @@ a { color: var(--gold); }
 .credits { max-width: 1360px; margin: 14px auto 0; color: #c0b49c; font-size: 13px; }
 .credits p { margin: 0 0 2px; }
 
-.tooltip {
-  position: fixed; z-index: 20; pointer-events: none; max-width: 320px; padding: 8px 10px;
-  background: #06081aee; border: 1px solid #a5a5ad; border-radius: 5px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+/* two boxes side by side: reagents, then the item's in-game tooltip */
+.tooltip { position: fixed; z-index: 20; pointer-events: none; display: flex; align-items: flex-start; gap: 5px; line-height: 1.3; }
+.tooltip section {
+  padding: 8px 10px; background: #06081af2; border: 1px solid #a5a5ad; border-radius: 5px;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
 }
-.tooltip strong { font: 400 16px/1.25 var(--ui); display: block; }
+.tooltip section:first-child { min-width: 170px; max-width: 240px; }
+.tooltip section:last-child { width: max-content; min-width: 190px; max-width: 320px; }
+.tooltip.wide section:last-child { max-width: 560px; font-size: 13px; line-height: 1.2; }
+.tooltip strong { font: 400 14px/1.3 var(--ui); display: block; color: var(--gold); }
+.tooltip .q { font-size: 16px; color: var(--q, #fff); }
 .tooltip div { display: flex; justify-content: space-between; gap: 22px; }
-.tooltip .y { color: var(--gold); }
+.tooltip p { margin: 0; white-space: pre-line; }
+.tooltip .y { color: var(--gold); } .tooltip .g { color: var(--good); } .tooltip .d { color: #9d9d9d; }
+.tooltip .in { padding-left: 10px; } .tooltip .gap { margin-top: 8px; }
+.tooltip .sell .cash { vertical-align: middle; }
 
 /* ---------- scrollbars ---------- */
 @supports not selector(::-webkit-scrollbar) { .side, .scroll { scrollbar-color: #7b6748 #0a0908; scrollbar-width: thin; } }

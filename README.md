@@ -38,7 +38,7 @@ python3 scripts/build_tooltips.py
 
 Tooltips are worked out from the client's own tables and wording. Percentages such as hit and crit assume level 60. Durability is left out, because the client tables don't contain it.
 
-Skill requirements come from each recipe item. Trainer-taught recipes use the levels recorded in [ProfessionBuddy](https://github.com/m4ru92/ProfessionBuddy) (MIT licence, © 2026 m4ru): seen at a Forever trainer, or Classic's level moved by as much as Forever moved the recipe. Where none of those exist, the page shows the profession alone.
+Skill requirements come from each recipe item. Trainer-taught recipes use the levels recorded in [ProfessionBuddy](https://github.com/m4ru92/ProfessionBuddy) (MIT licence, © 2026 m4ru): seen at a Forever trainer, or Classic's level moved by as much as Forever moved the recipe. A few were looked up by hand on Wowhead (`LOOKED_UP` in `build_items.py`). Where none of those exist, the page shows the profession alone.
 
 The list of reagents that vendors sell is at the top of `build_items.py`. It comes from the original game, so correct it there if Forever differs.
 

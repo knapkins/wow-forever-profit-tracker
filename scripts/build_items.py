@@ -35,6 +35,18 @@ VENDOR_REAGENTS = [
 
 PROFESSIONS = {"171", "164", "333", "202", "165", "197"}  # SkillLine ids
 
+# Looked up by hand on Wowhead's Forever pages, for recipes nothing else covers.
+# {recipe spell id: skill}. Add a line here when you find another one.
+LOOKED_UP = {
+    "1244645": 55,   # Lesser Discolored Healing Potion
+    "1244646": 110,  # Discolored Healing Potion
+    "1249631": 120,  # Magenta Dye
+    "1244647": 155,  # Greater Discolored Healing Potion
+    "1244648": 215,  # Superior Discolored Healing Potion
+    "1249632": 215,  # Viridian Dye
+    "11452": 225,    # Restorative Potion (may be where it turns yellow, so could be lower)
+}
+
 # Trainers' requirements aren't in the client. These two files (MIT licence) hold
 # the ones m4ru recorded at Forever trainers, and Classic's trainer levels.
 LEARN = ("https://raw.githubusercontent.com/m4ru92/ProfessionBuddy/"
@@ -107,7 +119,7 @@ def skills(build, sparse):
         else:
             continue  # unknown: the page shows the profession alone
         out[spell] = need
-    return out
+    return {**LOOKED_UP, **out}
 
 
 def main():

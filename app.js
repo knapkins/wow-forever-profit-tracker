@@ -182,7 +182,7 @@ async function load() {
     rebuild({ keepPage: !first });
     renderScan();
     if (!tooltips) {
-      tooltips = await getJson('data/tooltips.json?v=13').catch(() => undefined); // not needed for the list, so it comes last
+      tooltips = await getJson('data/tooltips.json?v=14').catch(() => undefined); // not needed for the list, so it comes last
       delete tip.dataset.key;
       if (openKey) renderRows();
     }

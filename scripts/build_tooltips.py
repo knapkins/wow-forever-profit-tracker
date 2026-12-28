@@ -68,8 +68,6 @@ class Spells:
 
     def __init__(self, t):
         self.text = {r["ID"]: r["Description_lang"] for r in t["Spell"]}
-        # Goldthorn Tea asks for its buff's second effect, but the buff only has one
-        self.text = {k: v.replace("$1249907s2", "$1249907s1") for k, v in self.text.items()}
         self.name = {r["ID"]: r["Name_lang"] for r in t["SpellName"]}
         self.effects = collections.defaultdict(dict)
         for r in t["SpellEffect"]:
@@ -89,6 +87,10 @@ class Spells:
         if code in "hun":
             v = float(aura.get({"h": "ProcChance", "u": "CumulativeAura", "n": "ProcCharges"}[code], 0))
             return (v, v) if v else None
+        if not e and code == "s" and len(self.effects[spell]) == 1:
+            # Asked for a second effect the spell doesn't have, the game shows the only one
+            # (seen in game text for Goldthorn Tea and Disorienting Smog Potion).
+            e = next(iter(self.effects[spell].values()))
         if not e:
             return None
         base, half = float(e["EffectBasePointsF"]), float(e["Variance"]) / 2

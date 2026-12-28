@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=11';
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=15';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -25,7 +25,7 @@ const PROFESSION_ICONS = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'minListed', 'maxSkill', 'cut'];
+const FIELDS = ['search', 'pg', 'ps', 'pc', 'cg', 'cs', 'cc', 'minMargin', 'minSold', 'minListed', 'maxSkill', 'cut'];
 const CHECKS = ['hideCooldowns', 'showUnpriced', 'showVendor'];
 
 let data, feed, tooltips, rows = [], shown = [];
@@ -51,12 +51,17 @@ const cooldown = (h) => h >= 48 ? `${Math.round(h / 24)} day cooldown` : `${h} h
 
 /* ---------- filters and URL state ---------- */
 const value = (id) => $(id).value.trim() === '' || !Number.isFinite(+$(id).value) ? null : +$(id).value;
+/** Copper from three coin boxes, or null when all are empty. */
+function money(...ids) {
+  const [g, s, c] = ids.map(value);
+  return g === null && s === null && c === null ? null : g * 10000 + s * 100 + c;
+}
 function filters() {
-  const coins = [value('pg'), value('ps'), value('pc')];
   return {
     profession,
     search: $('search').value,
-    minProfit: coins.every((c) => c === null) ? null : coins[0] * 10000 + coins[1] * 100 + coins[2],
+    minProfit: money('pg', 'ps', 'pc'),
+    maxCost: money('cg', 'cs', 'cc'),
     minMargin: value('minMargin'),
     minSold: value('minSold'),
     minListed: value('minListed'),

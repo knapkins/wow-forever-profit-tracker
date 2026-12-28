@@ -66,6 +66,7 @@ export function filterRows(rows, f) {
     (!f.profession || r.profession === f.profession) &&
     (!text || r.name.toLowerCase().includes(text) || r.recipeName.toLowerCase().includes(text)) &&
     (f.minProfit === null || (r.profit !== null && r.profit >= f.minProfit)) &&
+    (f.maxCost === null || (r.cost !== null && r.cost <= f.maxCost)) &&
     (f.minMargin === null || (r.margin !== null && r.margin >= f.minMargin)) &&
     (f.minSold === null || (r.sold !== null && r.sold >= f.minSold)) &&
     (f.minListed === null || (r.listed !== null && r.listed >= f.minListed)) &&

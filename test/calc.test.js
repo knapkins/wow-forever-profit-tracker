@@ -76,12 +76,15 @@ test('hotfixed items: unknown vendor price, name from the recipe', () => {
   assert.equal(buildRow(entry({ result: { ...entry().result, id: 2 } }), data, 0).vendorUnknown, false);
 });
 
-const none = { profession: '', search: '', minProfit: null, minMargin: null, minSold: null, minListed: null, maxSkill: null, hideCooldowns: false, showUnpriced: false };
+const none = { profession: '', search: '', minProfit: null, maxCost: null, minMargin: null, minSold: null, minListed: null, maxSkill: null, hideCooldowns: false, showUnpriced: false };
 test('filters: minimums are inclusive, unknowns hide', () => {
   const r = buildRow(entry(), data, 0.05);
   const n = (f) => filterRows([r], { ...none, ...f }).length;
   assert.equal(n({ minProfit: 550 }), 1);
   assert.equal(n({ minProfit: 551 }), 0);
+  assert.equal(n({ maxCost: 400 }), 1);
+  assert.equal(n({ maxCost: 399 }), 0);
+  assert.equal(filterRows([{ ...r, cost: null }], { ...none, maxCost: 400 }).length, 0);
   assert.equal(n({ minMargin: 137.5 }), 1);
   assert.equal(n({ minMargin: 138 }), 0);
   assert.equal(n({ minSold: 13 }), 0);

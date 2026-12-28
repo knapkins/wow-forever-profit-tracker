@@ -32,6 +32,12 @@
         <label><input type="number" id="ps" min="0" max="99" inputmode="numeric" aria-label="Silver"><i class="coin s"></i></label>
         <label><input type="number" id="pc" min="0" max="99" inputmode="numeric" aria-label="Copper"><i class="coin c"></i></label>
       </fieldset>
+      <fieldset class="money">
+        <legend>Max cost to craft</legend>
+        <label><input type="number" id="cg" min="0" inputmode="numeric" aria-label="Gold"><i class="coin g"></i></label>
+        <label><input type="number" id="cs" min="0" max="99" inputmode="numeric" aria-label="Silver"><i class="coin s"></i></label>
+        <label><input type="number" id="cc" min="0" max="99" inputmode="numeric" aria-label="Copper"><i class="coin c"></i></label>
+      </fieldset>
       <div class="pair">
         <label class="field">Min. margin %
           <input type="number" id="minMargin" inputmode="decimal">
@@ -43,7 +49,7 @@
           <input type="number" id="minListed" min="0" inputmode="numeric">
         </label>
       </div>
-      <label class="field">Max crafting level requirement
+      <label class="field">Max crafting level req.
         <input type="number" id="maxSkill" min="1" inputmode="numeric">
       </label>
       <label class="field">Auction house cut
@@ -90,6 +96,6 @@
 </div>
 
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-<script type="module" src="app.js?v=14"></script>
+<script type="module" src="app.js?v=15"></script>
 </body>
 </html>

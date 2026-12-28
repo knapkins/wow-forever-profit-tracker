@@ -25,7 +25,7 @@ const PROFESSION_ICONS = {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'cut'];
-const CHECKS = ['hideCooldowns', 'showUnpriced'];
+const CHECKS = ['hideCooldowns', 'showUnpriced', 'showVendor'];
 
 let data, feed, tooltips, rows = [], shown = [];
 let profession = '', sort = { key: 'profit', dir: 'desc' }, page = 0, openKey = null;
@@ -81,8 +81,9 @@ function loadState() {
 }
 
 /* ---------- rendering ---------- */
+const columns = () => COLUMNS.filter((c) => c.key !== 'vendor' || $('showVendor').checked);
 function renderHead() {
-  $('head').innerHTML = COLUMNS.map((c) => {
+  $('head').innerHTML = columns().map((c) => {
     const state = sort.key === c.key ? ` aria-sort="${sort.dir}ending"` : '';
     return `<th scope="col"${state}><button type="button" data-sort="${c.key}" title="${c.tip ?? ''}">${c.label}</button></th>`;
   }).join('');
@@ -98,7 +99,7 @@ function rowHtml(r) {
   const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
   return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}" data-key="${esc(r.key)}">
     <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small>${esc(sub)}</small></span></button></td>
-    <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td><td>${vendorCash(r)}</td>
+    <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td>${$('showVendor').checked ? `<td>${vendorCash(r)}</td>` : ''}
     <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
     <td>${num(r.sold)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
 }
@@ -110,13 +111,14 @@ function detailHtml(r) {
   }).join('');
   const thin = r.ah !== null && r.listed !== null && r.listed < 10
     ? '<p class="from">Few are listed, so this auction price is a rough guide.</p>' : '';
-  return `<tr class="detail"><td colspan="${COLUMNS.length}"><div class="recipe">
+  return `<tr class="detail ${esc(r.quality)}"><td colspan="${columns().length}"><div class="recipe">
     <div><h2>Reagents</h2><ul>${reagents}</ul></div>
     <div><h2>Per craft</h2><dl>
       <dt>Profit at auction</dt><dd>${cash(r.ahProfit, tone(r.ahProfit))}</dd>
       <dt>Profit at vendor</dt><dd>${cash(r.vendorProfit, tone(r.vendorProfit))}</dd>
       <dt>Listed now</dt><dd>${num(r.listed)}</dd></dl>${thin}
       <a href="${esc(r.url)}" target="_blank" rel="nofollow noopener">Price history on AHledger</a></div>
+    <section class="tipbox">${gameTooltip(r)}</section>
   </div></td></tr>`;
 }
 function renderRows() {
@@ -131,6 +133,7 @@ function renderRows() {
   if (!shown.length) $('notice').textContent = 'No items match these filters.';
 }
 function update({ keepPage = false } = {}) {
+  if (sort.key === 'vendor' && !$('showVendor').checked) sort = { key: 'profit', dir: 'desc' }; // can't sort by a hidden column
   saveState();
   renderHead();
   if (!feed) return;
@@ -168,8 +171,11 @@ async function load() {
     feed = prices;
     rebuild({ keepPage: !first });
     renderScan();
-    tooltips ??= await getJson('data/tooltips.json').catch(() => undefined); // hovers only, so it can come last
-    delete tip.dataset.key;
+    if (!tooltips) {
+      tooltips = await getJson('data/tooltips.json').catch(() => undefined); // not needed for the list, so it comes last
+      delete tip.dataset.key;
+      if (openKey) renderRows();
+    }
   } catch (err) {
     const why = err instanceof TypeError ? 'Check your connection, then try again.' : err.message;
     if (feed) renderScan(` Refresh failed. ${why}`);
@@ -253,9 +259,9 @@ $('rows').addEventListener('mousemove', (e) => {
   if (tip.dataset.key !== r.key) {
     tip.dataset.key = r.key;
     tip.className = `tooltip ${r.quality ?? ''}`;
-    tip.innerHTML = `<section><strong>Reagents</strong>` +
+    tip.innerHTML = `<section class="tipbox"><strong>Reagents</strong>` +
       r.reagents.map((x) => `<div><span>${esc(x.name)}</span><span>${x.qty}</span></div>`).join('') +
-      `</section><section>${gameTooltip(r)}</section>`;
+      `</section><section class="tipbox">${gameTooltip(r)}</section>`;
   }
   tip.classList.remove('wide');
   if (tip.offsetHeight > innerHeight - 16) tip.classList.add('wide'); // long set tooltips on short screens

@@ -10,7 +10,7 @@ It is a static page with no build step. Each visitor's browser reads current pri
 | --- | --- |
 | Auction price | Lowest listing, or the median when fewer than 10 are listed |
 | Cost to craft | Reagents at the average of the cheapest 20 or so listed, or the vendor's price if that is lower |
-| Vendor price | What a vendor pays for one |
+| Vendor price | What a vendor pays for one (hidden until you tick "Show Vendor price column") |
 | Profit | The better of auction (after the cut) and vendor, minus the cost |
 | Margin | Profit ÷ cost |
 | Sold / day | AHledger's estimate for the whole market, not one realm |

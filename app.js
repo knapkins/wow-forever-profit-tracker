@@ -155,10 +155,17 @@ function renderScan(error = '') {
   $('scan').textContent = `Auction house last scanned ${age}.${error}`;
 }
 async function getJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(url).catch(() => {
+    throw Object.assign(new Error('Check your connection, then try again.'), { unreachable: url });
+  });
   if (!res.ok) throw new Error(res.status === 429 ? 'Too many requests. Wait a minute, then try again.' : `The server answered ${res.status}.`);
   return res.json();
 }
+/* the browser hides why a request failed, so say what usually blocks it and how to check */
+const BLOCKED = `Your browser couldn’t connect to AHledger, the site that supplies them.
+  <span class="help">If trying again doesn’t help, open the <a href="${esc(API)}" target="_blank" rel="noopener nofollow">price test page</a>.</span>
+  <span class="help"><b>If it shows a page of text,</b> a browser extension such as an ad blocker is probably blocking prices here. Allow this site in it, then reload.</span>
+  <span class="help"><b>If it shows an error,</b> your router, internet provider, antivirus or VPN may be blocking it. Allow <b>${new URL(API).host}</b> there, or try another network.</span>`;
 let lastLoad = 0;
 async function load() {
   $('refresh').disabled = true;
@@ -177,11 +184,11 @@ async function load() {
       if (openKey) renderRows();
     }
   } catch (err) {
-    const why = err instanceof TypeError ? 'Check your connection, then try again.' : err.message;
+    const why = err.message;
     if (feed) renderScan(` Refresh failed. ${why}`);
     else {
       $('notice').hidden = false;
-      $('notice').innerHTML = `Couldn’t load auction prices. ${esc(why)}<br><button type="button" class="btn" id="retry">Try again</button>`;
+      $('notice').innerHTML = `Couldn’t load auction prices. ${err.unreachable === API ? BLOCKED : esc(why)}<br><button type="button" class="btn" id="retry">Try again</button>`;
       $('retry').onclick = () => { $('notice').textContent = 'Loading auction prices…'; load(); };
     }
   } finally {

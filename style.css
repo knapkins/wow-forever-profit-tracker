@@ -160,6 +160,8 @@ tbody tr.row.open { background: linear-gradient(90deg, #4f3607, #3d2a05 60%, #2a
 .good { color: var(--good); } .bad { color: var(--bad); } .none { color: #857d70; }
 .via { display: block; font-size: 12px; line-height: 1.15; color: var(--dim); }
 .notice { padding: 60px 20px; text-align: center; font-size: 16px; line-height: 1.5; color: var(--gold); position: sticky; left: 0; }
+.notice .help { display: block; max-width: 460px; margin: 10px auto 0; color: #fff; }
+.notice .help b { font-weight: 400; color: var(--gold); }
 .notice .btn { margin-top: 14px; }
 
 /* ---------- recipe detail ---------- */

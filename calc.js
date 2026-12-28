@@ -1,7 +1,7 @@
 // Pure profit maths: no DOM, no network. All money is in copper.
 
 export const PROFESSIONS = [
-  'Alchemy', 'Blacksmithing', 'Cooking', 'Enchanting', 'Engineering', 'Leatherworking', 'Tailoring',
+  'Alchemy', 'Blacksmithing', 'Cooking', 'Enchanting', 'Engineering', 'First Aid', 'Leatherworking', 'Tailoring',
 ];
 
 /** One reagent's unit price: the auction house, or the vendor when that is cheaper. */

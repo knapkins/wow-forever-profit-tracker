@@ -33,10 +33,10 @@ VENDOR_REAGENTS = [
     17034, 17035, 159,                                # seeds, spring water
     2678, 2692, 3713,                                 # mild, hot and soothing spices
     1179, 1205, 1708, 1645, 8766,                     # milk, juices, nectar, dew
-    4536, 2894, 2596,                                 # apple, malt, stout
+    4536, 2894, 2596, 2594, 2686, 2723,               # apple, malt, tavern drinks
 ]
 
-PROFESSIONS = {"171", "164", "333", "202", "165", "197", "185"}  # SkillLine ids
+PROFESSIONS = {"171", "164", "333", "202", "165", "197", "185", "129"}  # SkillLine ids
 
 # Looked up by hand on Wowhead's Forever pages, for recipes nothing else covers.
 # {recipe spell id: skill}. Add a line here when you find another one.

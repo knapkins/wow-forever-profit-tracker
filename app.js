@@ -1,4 +1,4 @@
-import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=15';
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js?v=16';
 
 const AHLEDGER = 'https://api.ahledger.com/v1';
 const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
@@ -19,7 +19,7 @@ const COLUMNS = [
 ];
 const PROFESSION_ICONS = {
   '': 'inv_misc_note_01', Alchemy: 'trade_alchemy', Blacksmithing: 'trade_blacksmithing',
-  Cooking: 'inv_misc_food_15', Enchanting: 'trade_engraving', Engineering: 'trade_engineering',
+  Cooking: 'inv_misc_food_15', Enchanting: 'trade_engraving', Engineering: 'trade_engineering', 'First Aid': 'spell_holy_sealofsacrifice',
   Leatherworking: 'inv_misc_armorkit_17', Tailoring: 'trade_tailoring',
 };
 
@@ -179,7 +179,7 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=12'), getJson(API)]);
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=16'), getJson(API)]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;

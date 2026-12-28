@@ -60,6 +60,15 @@ LOOKED_UP = {
     "22813": 285,    # Gordok Ogre Suit (Tailoring)
     "1247741": 210,  # Spinefin Halibut
     "24801": 300,    # Smoked Desert Dumplings
+    "1244434": 155,  # Greater Healing Potion (First Aid)
+    "1244435": 215,  # Superior Healing Potion (First Aid)
+    "1244436": 275,  # Major Healing Potion (First Aid)
+    "1259343": 140,  # Clever Poultice
+    "1259344": 210,  # Superior Poultice
+    "1259345": 280,  # Powerful Poultice
+    "1259341": 215,  # Potent Anti-Venom
+    "1259348": 200,  # Leather Tourniquet
+    "1259349": 265,  # Surgical Tourniquet
 }
 
 # Trainers' requirements aren't in the client. These two files (MIT licence) hold

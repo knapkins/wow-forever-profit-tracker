@@ -174,7 +174,7 @@ async function load() {
   $('refresh').disabled = true;
   lastLoad = Date.now();
   try {
-    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=11'), getJson(API)]);
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json?v=12'), getJson(API)]);
     if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
     data = items;
     const first = !feed;

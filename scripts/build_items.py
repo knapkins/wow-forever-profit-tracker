@@ -58,6 +58,8 @@ LOOKED_UP = {
     "19435": 285,    # Mooncloth Boots
     "22815": 285,    # Gordok Ogre Suit (Leatherworking)
     "22813": 285,    # Gordok Ogre Suit (Tailoring)
+    "1247741": 210,  # Spinefin Halibut
+    "24801": 300,    # Smoked Desert Dumplings
 }
 
 # Trainers' requirements aren't in the client. These two files (MIT licence) hold

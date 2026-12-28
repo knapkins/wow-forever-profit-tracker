@@ -1,0 +1,43 @@
+# WoW Forever Crafting Profits
+
+Live crafting profit for World of Warcraft Forever, **PvP Alliance US**, covering Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring.
+
+It is a static page with no build step. Each visitor's browser reads current prices straight from the [AHledger](https://ahledger.com/) API, which is also where [ForeverEcon](https://foreverecon.com/) gets its prices.
+
+## How the numbers work
+
+| Column | Meaning |
+| --- | --- |
+| Auction price | Lowest listing, or the median when fewer than 10 are listed |
+| Cost to craft | Reagents at the average of the cheapest 20 or so listed, or the vendor's price if that is lower |
+| Vendor price | What a vendor pays for one |
+| Profit | The better of auction (after the cut) and vendor, minus the cost |
+| Margin | Profit ÷ cost |
+| Sold / day | AHledger's estimate for the whole market, not one realm |
+| Market / day | Auction price × sold / day |
+
+Auction deposits, cooldowns and the cost of learning a recipe are not included in profit. Intermediate reagents are priced as bought, not crafted.
+
+## Run it locally
+
+```bash
+python3 -m http.server 8123
+```
+
+Run the tests with `node --test`.
+
+## After a game patch
+
+Vendor prices, icons and cooldowns come from the game client by way of [wago.tools](https://wago.tools/). Refresh them with:
+
+```bash
+python3 scripts/build_items.py
+```
+
+The list of reagents that vendors sell is at the top of that script. It comes from the original game, so correct it there if Forever differs.
+
+## Data terms
+
+AHledger's API is free for personal and community tools that credit it with a link. Keep the credit line, don't store the prices, and get a licence from AHledger before making money from this.
+
+Unofficial fan project, not affiliated with Blizzard Entertainment.

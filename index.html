@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoW Forever Crafting Profits</title>
+<meta name="description" content="Live crafting profit for World of Warcraft Forever, PvP Alliance US.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="window">
+  <header class="titlebar">
+    <div class="portrait"><img src="https://render.worldofwarcraft.com/forever-us/icons/56/inv_misc_coin_02.jpg" alt=""></div>
+    <h1>Crafting Profits</h1>
+    <p class="market">PvP Alliance US</p>
+  </header>
+
+  <div class="body">
+    <form class="side" id="filters" autocomplete="off">
+      <label class="field">Name
+        <input type="search" id="search" placeholder="Search">
+      </label>
+
+      <div class="cats" id="professions" role="group" aria-label="Profession"></div>
+
+      <fieldset class="money">
+        <legend>Min. profit per craft</legend>
+        <label><input type="number" id="pg" min="0" inputmode="numeric" aria-label="Gold"><i class="coin g"></i></label>
+        <label><input type="number" id="ps" min="0" max="99" inputmode="numeric" aria-label="Silver"><i class="coin s"></i></label>
+        <label><input type="number" id="pc" min="0" max="99" inputmode="numeric" aria-label="Copper"><i class="coin c"></i></label>
+      </fieldset>
+      <div class="pair">
+        <label class="field">Min. margin %
+          <input type="number" id="minMargin" inputmode="decimal">
+        </label>
+        <label class="field">Min. sold / day
+          <input type="number" id="minSold" min="0" step="any" inputmode="decimal">
+        </label>
+      </div>
+      <label class="field">Auction house cut
+        <select id="cut">
+          <option value="0.05">5% (capital city)</option>
+          <option value="0.15">15% (neutral)</option>
+          <option value="0">Ignore the cut</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="hideCooldowns"> Hide cooldown crafts</label>
+      <label class="check"><input type="checkbox" id="showUnpriced"> Show unknown profit</label>
+      <button type="reset" class="btn">Reset</button>
+    </form>
+
+    <main class="list">
+      <div class="scroll" id="scroll" tabindex="0" aria-label="Craftable items">
+        <table>
+          <thead><tr id="head"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="notice" id="notice" role="status">Loading auction prices…</div>
+      </div>
+      <div class="pager">
+        <span id="count"></span>
+        <span class="pages">
+          <button type="button" class="btn" id="prev">Prev</button>
+          <span id="page"></span>
+          <button type="button" class="btn" id="next">Next</button>
+        </span>
+      </div>
+    </main>
+  </div>
+
+  <footer class="foot">
+    <span id="scan"></span>
+    <button type="button" class="btn" id="refresh">Refresh</button>
+  </footer>
+</div>
+
+<div class="credits">
+  <p><a href="https://ahledger.com/" rel="nofollow">Prices from AHledger</a>, the source <a href="https://foreverecon.com/" rel="nofollow">ForeverEcon</a> uses. Sold per day is an estimate based on listings that disappear between scans. Deposits are not included.</p>
+  <p>Unofficial fan project, not affiliated with Blizzard Entertainment. World of Warcraft, its item data and icons belong to Blizzard Entertainment.</p>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

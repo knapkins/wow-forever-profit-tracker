@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildRow, buildRows, filterRows, sortRows, splitMoney } from '../calc.js';
+
+const data = {
+  items: { 1: [500, 1], 2: [0, 0], 3: [null, 77] },
+  vendor: { 90: 100 },
+  cooldownHours: { 7: 48 },
+};
+const entry = (over = {}) => ({
+  recipe: { spellId: 5, name: 'Thing', profession: 'Alchemy' },
+  result: { id: 1, name: 'Thing', quality: 'COMMON', qtyMin: 1, qtyMax: 1, url: '#' },
+  resultPrice: 1000, resultSalesPerDay: 12.5, resultListed: 40,
+  reagents: [{ id: 50, name: 'Herb', qty: 2, price: 200 }],
+  ...over,
+});
+
+test('auction profit takes the cut, margin is profit over cost', () => {
+  const r = buildRow(entry(), data, 0.05);
+  assert.equal(r.cost, 400);
+  assert.equal(r.profit, 550);
+  assert.equal(r.margin, 137.5);
+  assert.equal(r.sellTo, 'ah');
+  assert.equal(r.market, 12500);
+});
+
+test('the vendor wins when it pays more than the auction house', () => {
+  const r = buildRow(entry({ resultPrice: 510 }), data, 0.05); // 484.5 after the cut < 500
+  assert.equal(r.sellTo, 'vendor');
+  assert.equal(r.profit, 100);
+});
+
+test('an item with no auction price still gets a vendor profit', () => {
+  const r = buildRow(entry({ resultPrice: null, resultSalesPerDay: 0 }), data, 0.05);
+  assert.equal(r.profit, 100);
+  assert.equal(r.sold, null);
+  assert.equal(r.market, null);
+});
+
+test('vendor reagents are bought at the cheaper source', () => {
+  const at = (price) => buildRow(entry({ reagents: [{ id: 90, name: 'Vial', qty: 3, price }] }), data, 0).cost;
+  assert.equal(at(445), 300);
+  assert.equal(at(null), 300);
+  assert.equal(at(40), 120);
+});
+
+test('an unpriced reagent leaves cost and profit unknown', () => {
+  const r = buildRow(entry({ reagents: [{ id: 50, qty: 1, price: null }] }), data, 0.05);
+  assert.deepEqual([r.cost, r.profit, r.margin, r.sellTo], [null, null, null, null]);
+});
+
+test('multi-item crafts use the average yield', () => {
+  const r = buildRow(entry({ result: { ...entry().result, qtyMin: 2, qtyMax: 4 } }), data, 0);
+  assert.equal(r.profit, 2600);
+});
+
+test('other professions and valueless items are dropped', () => {
+  const cooking = entry({ recipe: { spellId: 1, name: 'x', profession: 'Cooking' } });
+  const nothing = entry({ resultPrice: null, result: { ...entry().result, id: 2 } });
+  assert.equal(buildRows([cooking, nothing, entry()], data, 0.05).length, 1);
+});
+
+test('hotfixed items: unknown vendor price, name from the recipe', () => {
+  const r = buildRow(entry({ result: { ...entry().result, id: 3, name: 'Item 3' } }), data, 0.05);
+  assert.equal(r.name, 'Thing');
+  assert.equal(r.vendorUnknown, true);
+  assert.equal(r.profit, 550);
+  assert.equal(buildRow(entry({ result: { ...entry().result, id: 2 } }), data, 0).vendorUnknown, false);
+});
+
+const none = { profession: '', search: '', minProfit: null, minMargin: null, minSold: null, hideCooldowns: false, showUnpriced: false };
+test('filters: minimums are inclusive, unknowns hide', () => {
+  const r = buildRow(entry(), data, 0.05);
+  const n = (f) => filterRows([r], { ...none, ...f }).length;
+  assert.equal(n({ minProfit: 550 }), 1);
+  assert.equal(n({ minProfit: 551 }), 0);
+  assert.equal(n({ minMargin: 137.5 }), 1);
+  assert.equal(n({ minMargin: 138 }), 0);
+  assert.equal(n({ minSold: 13 }), 0);
+  assert.equal(n({ profession: 'Tailoring' }), 0);
+  assert.equal(n({ search: ' thi' }), 1);
+  assert.equal(filterRows([{ ...r, profit: null }], none).length, 0);
+  assert.equal(filterRows([{ ...r, profit: null }], { ...none, showUnpriced: true }).length, 1);
+});
+
+test('sorting keeps unknowns last in both directions', () => {
+  const rows = [{ name: 'a', v: null }, { name: 'b', v: 1 }, { name: 'c', v: 3 }];
+  assert.deepEqual(sortRows(rows, 'v', 'asc').map((r) => r.name), ['b', 'c', 'a']);
+  assert.deepEqual(sortRows(rows, 'v', 'desc').map((r) => r.name), ['c', 'b', 'a']);
+});
+
+test('money splits into gold, silver and copper', () => {
+  assert.deepEqual(splitMoney(-123456), { neg: true, g: 12, s: 34, c: 56 });
+  assert.deepEqual(splitMoney(99.6), { neg: false, g: 0, s: 1, c: 0 });
+});

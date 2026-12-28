@@ -1,0 +1,259 @@
+import { PROFESSIONS, buildRows, filterRows, sortRows, splitMoney } from './calc.js';
+
+const AHLEDGER = 'https://api.ahledger.com/v1';
+const API = `${AHLEDGER}/crafting/forever.pvp.alliance.us?all=1&limit=3000`;
+const ICONS = 'https://render.worldofwarcraft.com/forever-us/icons/56/';
+const PAGE_SIZE = 50;
+const REFRESH_MS = 10 * 60 * 1000;
+
+const COLUMNS = [
+  { key: 'name', label: 'Item' },
+  { key: 'ah', label: 'Auction price', tip: 'Going rate for one on the auction house' },
+  { key: 'cost', label: 'Cost to craft', tip: 'All reagents for one craft' },
+  { key: 'vendor', label: 'Vendor price', tip: 'What a vendor pays for one' },
+  { key: 'profit', label: 'Profit', tip: 'Per craft: auction house or vendor, whichever pays more' },
+  { key: 'margin', label: 'Margin', tip: 'Profit as a share of the cost to craft' },
+  { key: 'sold', label: 'Sold / day', tip: 'Estimated units sold a day in this market' },
+  { key: 'market', label: 'Market / day', tip: 'Auction price times units sold a day' },
+];
+const PROFESSION_ICONS = {
+  '': 'inv_misc_note_01', Alchemy: 'trade_alchemy', Blacksmithing: 'trade_blacksmithing',
+  Enchanting: 'trade_engraving', Engineering: 'trade_engineering',
+  Leatherworking: 'inv_misc_armorkit_17', Tailoring: 'trade_tailoring',
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const FIELDS = ['search', 'pg', 'ps', 'pc', 'minMargin', 'minSold', 'cut'];
+const CHECKS = ['hideCooldowns', 'showUnpriced'];
+
+let data, feed, rows = [], shown = [];
+let profession = '', sort = { key: 'profit', dir: 'desc' }, page = 0, openKey = null;
+
+/* ---------- formatting ---------- */
+const NONE = '<span class="none">—</span>';
+function cash(copper, cls = '') {
+  if (copper === null) return NONE;
+  const { neg, g, s, c } = splitMoney(copper);
+  const parts = [];
+  if (g) parts.push(`<b>${g.toLocaleString('en-US')}<i class="coin g" title="gold"></i></b>`);
+  if (s && g < 10000) parts.push(`<b>${s}<i class="coin s" title="silver"></i></b>`);
+  if ((c && g < 100) || !parts.length) parts.push(`<b>${c}<i class="coin c" title="copper"></i></b>`);
+  return `<span class="cash ${cls}">${neg ? '−' : ''}${parts.join('')}</span>`;
+}
+const num = (n, digits = 1) => n === null ? NONE : n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 0 : digits });
+const percent = (n) => n === null ? NONE : `<span class="${tone(n)}">${n < 0 ? '−' : ''}${num(Math.abs(n))}%</span>`;
+const tone = (n) => n > 0 ? 'good' : n < 0 ? 'bad' : '';
+const iconUrl = (name) => ICONS + (name || 'inv_misc_questionmark') + '.jpg';
+const icon = (name, cls = '') => `<img class="${cls}" src="${esc(iconUrl(name))}" alt="" loading="lazy">`;
+const cooldown = (h) => h >= 48 ? `${Math.round(h / 24)} day cooldown` : `${h} hour cooldown`;
+
+/* ---------- filters and URL state ---------- */
+const value = (id) => $(id).value.trim() === '' || !Number.isFinite(+$(id).value) ? null : +$(id).value;
+function filters() {
+  const coins = [value('pg'), value('ps'), value('pc')];
+  return {
+    profession,
+    search: $('search').value,
+    minProfit: coins.every((c) => c === null) ? null : coins[0] * 10000 + coins[1] * 100 + coins[2],
+    minMargin: value('minMargin'),
+    minSold: value('minSold'),
+    hideCooldowns: $('hideCooldowns').checked,
+    showUnpriced: $('showUnpriced').checked,
+  };
+}
+function saveState() {
+  const p = new URLSearchParams();
+  if (profession) p.set('profession', profession);
+  for (const id of FIELDS) if ($(id).value && !(id === 'cut' && $(id).value === '0.05')) p.set(id, $(id).value);
+  for (const id of CHECKS) if ($(id).checked) p.set(id, '1');
+  if (sort.key !== 'profit' || sort.dir !== 'desc') p.set('sort', `${sort.key}.${sort.dir}`);
+  history.replaceState(null, '', p.size ? `?${p}` : location.pathname);
+}
+function loadState() {
+  const p = new URLSearchParams(location.search);
+  if (PROFESSIONS.includes(p.get('profession'))) profession = p.get('profession');
+  for (const id of FIELDS) if (p.has(id)) $(id).value = p.get(id);
+  if (!$('cut').value) $('cut').value = '0.05';
+  for (const id of CHECKS) $(id).checked = p.get(id) === '1';
+  const [key, dir] = (p.get('sort') ?? '').split('.');
+  if (COLUMNS.some((c) => c.key === key)) sort = { key, dir: dir === 'asc' ? 'asc' : 'desc' };
+}
+
+/* ---------- rendering ---------- */
+function renderHead() {
+  $('head').innerHTML = COLUMNS.map((c) => {
+    const state = sort.key === c.key ? ` aria-sort="${sort.dir}ending"` : '';
+    return `<th scope="col"${state}><button type="button" data-sort="${c.key}" title="${c.tip ?? ''}">${c.label}</button></th>`;
+  }).join('');
+}
+function renderProfessions() {
+  $('professions').innerHTML = ['', ...PROFESSIONS].map((p) =>
+    `<button type="button" data-prof="${p}" aria-pressed="${p === profession}">${icon(PROFESSION_ICONS[p])}${p || 'All professions'}</button>`).join('');
+}
+const vendorCash = (r) => r.vendorUnknown ? '<span class="none" title="Not known yet. Open the item to look it up.">?</span>' : cash(r.vendor);
+function rowHtml(r) {
+  const open = r.key === openKey;
+  const sub = [r.profession, r.yieldQty > 1 && `makes ${r.yieldQty}`, r.cooldownHours && cooldown(r.cooldownHours)].filter(Boolean).join(' · ');
+  const via = r.sellTo ? `<span class="via">${r.sellTo === 'ah' ? 'auction house' : 'vendor'}</span>` : '';
+  return `<tr class="row ${esc(r.quality)}${open ? ' open' : ''}" data-key="${esc(r.key)}">
+    <td><button type="button" class="item" aria-expanded="${open}">${icon(r.icon, 'icon')}<span><span class="q">${esc(r.name)}</span><small>${esc(sub)}</small></span></button></td>
+    <td>${cash(r.ah)}</td><td>${cash(r.cost)}</td><td>${vendorCash(r)}</td>
+    <td>${cash(r.profit, tone(r.profit))}${via}</td><td>${percent(r.margin)}</td>
+    <td>${num(r.sold)}</td><td>${cash(r.market)}</td></tr>${open ? detailHtml(r) : ''}`;
+}
+function detailHtml(r) {
+  const reagents = r.reagents.map((x) => {
+    const from = x.from === 'vendor' ? 'from a vendor' : x.from === 'ah' ? 'auction house' : 'no price';
+    return `<li>${icon(data.items[x.id]?.[1])}<span>${x.qty} × ${esc(x.name)}</span>
+      ${cash(x.price === null ? null : x.price * x.qty)}<span class="from">${from}</span></li>`;
+  }).join('');
+  const thin = r.ah !== null && r.listed !== null && r.listed < 10
+    ? '<p class="from">Few are listed, so this auction price is a rough guide.</p>' : '';
+  return `<tr class="detail"><td colspan="${COLUMNS.length}"><div class="recipe">
+    <div><h2>Reagents</h2><ul>${reagents}</ul></div>
+    <div><h2>Per craft</h2><dl>
+      <dt>Profit at auction</dt><dd>${cash(r.ahProfit, tone(r.ahProfit))}</dd>
+      <dt>Profit at vendor</dt><dd>${cash(r.vendorProfit, tone(r.vendorProfit))}</dd>
+      <dt>Listed now</dt><dd>${num(r.listed)}</dd></dl>${thin}
+      <a href="${esc(r.url)}" target="_blank" rel="nofollow noopener">Price history on AHledger</a></div>
+  </div></td></tr>`;
+}
+function renderRows() {
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  page = Math.min(page, pages - 1);
+  $('rows').innerHTML = shown.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(rowHtml).join('');
+  $('count').textContent = `${shown.length.toLocaleString('en-US')} items`;
+  $('page').textContent = `Page ${page + 1} of ${pages}`;
+  $('prev').disabled = page === 0;
+  $('next').disabled = page >= pages - 1;
+  $('notice').hidden = shown.length > 0;
+  if (!shown.length) $('notice').textContent = 'No items match these filters.';
+}
+function update({ keepPage = false } = {}) {
+  saveState();
+  renderHead();
+  if (!feed) return;
+  shown = sortRows(filterRows(rows, filters()), sort.key, sort.dir);
+  if (!keepPage) { page = 0; $('scroll').scrollTop = 0; }
+  $('tooltip').hidden = true;
+  renderRows();
+}
+function rebuild(opts) {
+  if (feed) rows = buildRows(feed.recipes, data, +$('cut').value);
+  update(opts);
+}
+
+/* ---------- loading ---------- */
+function renderScan(error = '') {
+  if (!feed) { $('scan').textContent = ''; return; }
+  const mins = Math.max(0, Math.round((Date.now() - new Date(feed.pricesAsOf)) / 60000));
+  const age = mins < 60 ? `${mins} min ago` : mins < 2880 ? `${Math.floor(mins / 60)} hr ago` : `${Math.floor(mins / 1440)} days ago`;
+  $('scan').textContent = `Auction house last scanned ${age}.${error}`;
+}
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status === 429 ? 'Too many requests. Wait a minute, then try again.' : `The server answered ${res.status}.`);
+  return res.json();
+}
+let lastLoad = 0;
+async function load() {
+  $('refresh').disabled = true;
+  lastLoad = Date.now();
+  try {
+    const [items, prices] = await Promise.all([data ?? getJson('data/items.json'), getJson(API)]);
+    if (!Array.isArray(prices.recipes)) throw new Error('The price data was not in the expected format.');
+    data = items;
+    const first = !feed;
+    feed = prices;
+    rebuild({ keepPage: !first });
+    renderScan();
+  } catch (err) {
+    const why = err instanceof TypeError ? 'Check your connection, then try again.' : err.message;
+    if (feed) renderScan(` Refresh failed. ${why}`);
+    else {
+      $('notice').hidden = false;
+      $('notice').innerHTML = `Couldn’t load auction prices. ${esc(why)}<br><button type="button" class="btn" id="retry">Try again</button>`;
+      $('retry').onclick = () => { $('notice').textContent = 'Loading auction prices…'; load(); };
+    }
+  } finally {
+    $('refresh').disabled = false;
+  }
+}
+
+/** Hotfixed items aren't in the client export, so ask AHledger when one is opened. */
+async function lookUpVendor(row) {
+  try {
+    const item = await getJson(`${AHLEDGER}/items/${row.itemId}?game=forever`);
+    if (item.vendorSell === null || item.vendorSell === undefined) return;
+    data.items[row.itemId] = [item.vendorSell, row.icon];
+    rebuild({ keepPage: true });
+  } catch { /* the price stays "?" and opening the row again retries */ }
+}
+
+/* ---------- events ---------- */
+$('head').addEventListener('click', (e) => {
+  const key = e.target.closest('[data-sort]')?.dataset.sort;
+  if (!key) return;
+  sort = sort.key === key
+    ? { key, dir: sort.dir === 'asc' ? 'desc' : 'asc' }
+    : { key, dir: key === 'name' ? 'asc' : 'desc' };
+  update();
+  $('head').querySelector(`[data-sort=${key}]`).focus();
+});
+$('professions').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-prof]');
+  if (!b) return;
+  profession = b.dataset.prof;
+  for (const x of $('professions').children) x.setAttribute('aria-pressed', x === b);
+  update();
+});
+$('filters').addEventListener('submit', (e) => e.preventDefault());
+$('filters').addEventListener('input', (e) => (e.target.id === 'cut' ? rebuild() : update()));
+$('filters').addEventListener('reset', () => setTimeout(() => { profession = ''; renderProfessions(); rebuild(); }));
+$('rows').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr.row');
+  if (!tr) return;
+  const key = tr.dataset.key;
+  openKey = openKey === key ? null : key;
+  renderRows();
+  $('rows').querySelector(`[data-key="${CSS.escape(key)}"] .item`)?.focus({ preventScroll: true });
+  const row = openKey && rows.find((r) => r.key === key);
+  if (row?.vendorUnknown) lookUpVendor(row);
+});
+const turn = (by) => { page += by; $('scroll').scrollTop = 0; renderRows(); };
+$('prev').onclick = () => turn(-1);
+$('next').onclick = () => turn(1);
+$('refresh').onclick = load;
+document.addEventListener('error', (e) => {
+  const fallback = iconUrl('');
+  if (e.target.tagName === 'IMG' && e.target.src !== fallback) e.target.src = fallback;
+}, true);
+
+const tip = $('tooltip');
+$('rows').addEventListener('mousemove', (e) => {
+  const cell = e.target.closest('tr.row .item');
+  const r = cell && rows.find((x) => x.key === cell.closest('tr').dataset.key);
+  tip.hidden = !r;
+  if (!r) return;
+  if (tip.dataset.key !== r.key) {
+    tip.dataset.key = r.key;
+    tip.className = `tooltip ${r.quality}`;
+    tip.innerHTML = `<strong class="q">${esc(r.name)}</strong><span class="y">${esc(r.profession)}</span>` +
+      r.reagents.map((x) => `<div><span>${esc(x.name)}</span><span>${x.qty}</span></div>`).join('') +
+      (r.vendor ? `<div><span>Sell price</span>${cash(r.vendor)}</div>` : '');
+  }
+  tip.style.left = `${Math.min(e.clientX + 18, innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8)}px`;
+});
+$('rows').addEventListener('mouseleave', () => { tip.hidden = true; });
+
+setInterval(() => {
+  renderScan();
+  if (!document.hidden && Date.now() - lastLoad > REFRESH_MS) load();
+}, 30000);
+
+loadState();
+renderProfessions();
+update();
+load();

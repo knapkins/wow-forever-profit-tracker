@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow&display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
 <div class="window">
@@ -65,7 +65,9 @@
       <label class="check"><input type="checkbox" id="hideCooldowns"> Hide cooldown crafts</label>
       <label class="check"><input type="checkbox" id="showUnpriced"> Show unknown profit</label>
       <label class="check"><input type="checkbox" id="showVendor"> Show Vendor price column</label>
+      <label class="check"><input type="checkbox" id="manual"> Manual Pricing</label>
       <button type="reset" class="btn">Reset</button>
+      <button type="button" class="btn" id="clearManual" hidden>Reset manual prices</button>
     </form>
 
     <main class="list">
@@ -99,6 +101,6 @@
 </div>
 
 <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=24"></script>
 </body>
 </html>

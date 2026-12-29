@@ -55,10 +55,11 @@ export function reagentPrice(reagent, vendorPrices) {
   return { price: ah, from: ah === null ? null : 'ah' };
 }
 
-/** Turn one AHledger recipe into a table row. `cut` is the auction house fee, e.g. 0.05. */
-export function buildRow(entry, data, cut) {
+/** Turn one AHledger recipe into a table row. `cut` is the auction house fee, e.g. 0.05. `manual` holds the visitor's own prices by item id. */
+export function buildRow(entry, data, cut, manual = {}) {
   const { recipe, result } = entry;
   const reagents = entry.reagents.map((r) => {
+    if (r.id in manual) return { ...r, price: manual[r.id], from: 'manual', suspect: false };
     const p = reagentPrice(r, data.vendor);
     return { ...r, ...p, suspect: p.from === 'ah' && suspect(p.price, r.usual) };
   });
@@ -69,7 +70,8 @@ export function buildRow(entry, data, cut) {
   const yieldQty = (result.qtyMin + result.qtyMax) / 2;
   const [vendorRaw, icon] = data.items[result.id] ?? [null, 0];
   const vendor = vendorRaw || null; // 0 means vendors won't buy it
-  const ah = entry.resultPrice ?? null;
+  const ahManual = result.id in manual;
+  const ah = ahManual ? manual[result.id] : entry.resultPrice ?? null;
 
   const ahProfit = ah === null || cost === null ? null : ah * yieldQty * (1 - cut) - cost;
   const vendorProfit = vendor === null || cost === null ? null : vendor * yieldQty - cost;
@@ -93,7 +95,9 @@ export function buildRow(entry, data, cut) {
     cooldownHours: data.cooldownHours[recipe.spellId] ?? 0,
     listed: entry.resultListed ?? null,
     usual: entry.resultUsual ?? null,
-    ahSuspect: suspect(ah, entry.resultUsual),
+    ahManual,
+    costManual: reagents.some((r) => r.from === 'manual'),
+    ahSuspect: !ahManual && suspect(ah, entry.resultUsual),
     costSuspect: reagents.some((r) => r.suspect),
     yieldQty, reagents, ah, cost, vendor, ahProfit, vendorProfit, profit,
     sellTo: profit === null ? null : vendorWins ? 'vendor' : 'ah',
@@ -103,10 +107,10 @@ export function buildRow(entry, data, cut) {
   };
 }
 
-export function buildRows(entries, data, cut) {
+export function buildRows(entries, data, cut, manual) {
   return entries
     .filter((e) => PROFESSIONS.includes(e.recipe.profession))
-    .map((e) => buildRow(e, data, cut))
+    .map((e) => buildRow(e, data, cut, manual))
     .filter((r) => r.ah !== null || r.vendor !== null); // nothing to say about the rest
 }
 

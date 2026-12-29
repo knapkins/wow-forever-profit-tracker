@@ -171,3 +171,14 @@ test('prices over 3 times the usual are marked, but not when a vendor is cheaper
   assert.deepEqual(marks(make(301, undefined)), [false, false]);
   assert.deepEqual(marks(make(301, 100, 90)), [true, false]);
 });
+
+test('manual prices replace the auction and vendor prices, and are never marked unusual', () => {
+  const e = entry({ resultPrice: 1000, resultUsual: 100, reagents: [{ id: 50, name: 'Herb', qty: 2, price: 200, usual: 10 }, { id: 90, name: 'Vial', qty: 1 }, { id: 60, name: 'Rare', qty: 1, price: null }] });
+  assert.equal(buildRow(e, data, 0).cost, null);
+  const r = buildRow(e, data, 0, { 1: 5000, 50: 300, 60: 0, 90: 150 });
+  assert.deepEqual([r.cost, r.ah, r.profit], [750, 5000, 4250]);
+  assert.deepEqual(r.reagents.map((x) => x.from), ['manual', 'manual', 'manual']);
+  assert.deepEqual([r.ahManual, r.costManual, r.ahSuspect, r.costSuspect], [true, true, false, false]);
+  const other = buildRow(e, data, 0, { 777: 1 });
+  assert.deepEqual([other.ah, other.ahManual, other.costManual, other.ahSuspect], [1000, false, false, true]);
+});

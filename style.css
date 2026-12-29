@@ -176,6 +176,14 @@ tbody tr.row.open { background: linear-gradient(90deg, #4f3607, #3d2a05 60%, #2a
   display: inline-block; width: 14px; height: 13px; margin-right: 4px; vertical-align: -1px;
   background: #ff9a3c; clip-path: path(evenodd, 'M7 0 14 13H0ZM6 4.500 6.300 8.500H7.700L8 4.500ZM6.200 9.700V11.300H7.800V9.700Z');
 }
+/* manual pricing: prices that can be typed over are underlined, and typed ones are blue */
+.cash.mine { color: #7cc8ff; }
+.price { padding: 0 0 1px; border: 0; border-bottom: 1px dashed #8c8375; background: none; color: inherit; font: inherit; text-shadow: inherit; cursor: text; }
+.price:hover { border-color: var(--gold); }
+.edit { display: inline-flex; align-items: center; gap: 2px; }
+.edit input:not([type=checkbox]) { width: 34px; height: 26px; border-width: 4px; font-size: 15px; text-align: right; }
+.edit .coin { margin-right: 4px; }
+.edit input:first-child:not([type=checkbox]) { width: 48px; }
 .odd { color: #ffb46b; } .recipe p.odd { max-width: 300px; } .odd .cash { vertical-align: middle; }
 .via { display: block; font-size: 12px; line-height: 1.15; color: var(--dim); }
 .notice { padding: 60px 20px; text-align: center; font-size: 16px; line-height: 1.5; color: var(--gold); position: sticky; left: 0; }
